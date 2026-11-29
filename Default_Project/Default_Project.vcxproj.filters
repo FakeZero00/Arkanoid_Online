@@ -46,6 +46,12 @@
     <Filter Include="Script">
       <UniqueIdentifier>{c5e548df-2db7-4b90-b137-fce0d8cd9d25}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Component\Header\UI">
+      <UniqueIdentifier>{02abba80-dc88-4102-a536-ffc080da58dc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Component\Source\UI">
+      <UniqueIdentifier>{d6383822-745b-4a21-ab82-a3024902a09a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Component\MeshRenderer3D.h">
@@ -150,6 +156,27 @@
     <ClInclude Include="Utility\stb_image.h">
       <Filter>Utility\Header</Filter>
     </ClInclude>
+    <ClInclude Include="Utility\stb_truetype.h">
+      <Filter>Utility\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="Data_Structure\Font.h">
+      <Filter>Data_Structure\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="Data_Structure\UIComponent.h">
+      <Filter>Data_Structure\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="Component\UI\UIImage.h">
+      <Filter>Component\Header\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Component\UI\UIText.h">
+      <Filter>Component\Header\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Component\UI\UIButton.h">
+      <Filter>Component\Header\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Component\UI\UIProgressBar.h">
+      <Filter>Component\Header\UI</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Component\MeshRenderer3D.cpp">
@@ -218,6 +245,24 @@
     <ClCompile Include="Data_Structure\Texture.cpp">
       <Filter>Data_Structure\Source</Filter>
     </ClCompile>
+    <ClCompile Include="Data_Structure\Font.cpp">
+      <Filter>Data_Structure\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Data_Structure\UIComponent.cpp">
+      <Filter>Data_Structure\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Component\UI\UIImage.cpp">
+      <Filter>Component\Source\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Component\UI\UIText.cpp">
+      <Filter>Component\Source\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Component\UI\UIButton.cpp">
+      <Filter>Component\Source\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Component\UI\UIProgewssBar.cpp">
+      <Filter>Component\Source\UI</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shader\Debug_fragment.glsl">
@@ -246,6 +291,12 @@
     </None>
     <None Include="Default_Scene.json">
       <Filter>리소스 파일</Filter>
+    </None>
+    <None Include="Shader\UI_vertex.glsl">
+      <Filter>Shader</Filter>
+    </None>
+    <None Include="Shader\UI_fragment.glsl">
+      <Filter>Shader</Filter>
     </None>
   </ItemGroup>
 </Project>
