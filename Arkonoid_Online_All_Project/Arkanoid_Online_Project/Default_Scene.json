@@ -58,6 +58,30 @@
     },
 	{
 	  "isValid": true,
+      "name": "MainTitle_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Arkanoid Online",
+			"fontSize": 70.0,
+			"alignment": "Center",
+			"position": [ 960.0, 1000.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
       "name": "Player_Root",
       "parent": "",
       "transform": {
