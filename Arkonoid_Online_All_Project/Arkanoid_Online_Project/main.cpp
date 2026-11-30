@@ -4,6 +4,7 @@
 #include <thread>
 #include <tchar.h>
 #include <locale>
+#include <unordered_map>
 using namespace std;
 
 #define SERVERIP	"127.0.0.1"
@@ -26,7 +27,7 @@ map<string, GLuint> fragmentShaders;
 map<string, GLuint> shaders;
 
 //스크린 사이즈 설정
-ScreenSize screenSize{ 1920, 1080 };
+ScreenSize screenSize{ 1600, 900 };
 
 //Mesh, Material 객체 캐시
 map<string, Mesh*> meshChache;
@@ -44,13 +45,30 @@ INT_PTR CALLBACK RoomDlgProc(HWND, UINT, WPARAM, LPARAM);
 
 ////////////////////////////////////////
 //네트워크 변수
+//사용안함 나중에 정리 필요
+CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
+int roomIdCounter = 0;
+
 SOCKET sock;
 HANDLE hRecvThread;
 INT_PTR dlgWindow;
 HWND hdlgWindow;
+HWND hdlgRoomWindow;
 
 vector<uint8_t> roomIdList;		// 서버에서 받은 방 ID 목록
-map<uint8_t, string> id2rooms;	// 방 ID → 방 이름 (서버에서 받은 방 목록을 저장)
+unordered_map<uint8_t, string> id2rooms;	// 방 ID → 방 이름 (서버에서 받은 방 목록을 저장)
+
+struct RoomInfo {
+	bool isHost;
+
+	uint8_t roomId;
+	string roomName;
+	string hostName;
+	string guestName;
+	bool guestReady;
+};
+
+RoomInfo currentRoomInfo; // 현재 접속 중인 방 정보
 
 ///////////////////////////////////////
 
@@ -77,6 +95,23 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 					SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_ADDSTRING, 0, (LPARAM)pair.second.c_str());
 				}
 				cout << "방 목록을 받았습니다." << endl;
+			}
+		}
+
+		else if (type == SC_CONNECTED_ROOM_INFO) {
+			ConnectedRoomInfo pkt;
+			if (ReadTyped(buf, n, pkt)) {
+				currentRoomInfo.roomId = pkt.roomId;
+				currentRoomInfo.hostName = string(pkt.hostName);
+				currentRoomInfo.guestName = string(pkt.guestName);
+				currentRoomInfo.guestReady = pkt.guestReady;
+				cout << "접속중인 방 정보: 방 ID=" << (int)currentRoomInfo.roomId
+					<< ", 호스트 이름=" << currentRoomInfo.hostName
+					<< ", 게스트 이름=" << currentRoomInfo.guestName
+					<< ", 게스트 준비 여부=" << (currentRoomInfo.guestReady ? "Ready" : "Not Ready") << endl;
+				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER1_NAME, currentRoomInfo.hostName.c_str());
+				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_NAME, currentRoomInfo.guestName.c_str());
+				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_READY, currentRoomInfo.guestReady ? "Ready" : "Not Ready");
 			}
 		}
 	}
@@ -424,6 +459,31 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 			SendRefreshRequest(sock);
 			return TRUE;
 
+		// "방 입장" 버튼 클릭
+		case IDC_BUTTON2:
+		{
+			int selIndex = SendDlgItemMessageA(hDlg, IDC_LIST2, LB_GETCURSEL, 0, 0);
+			if (selIndex != LB_ERR && selIndex < (int)roomIdList.size()) {
+				char joinerName[32];
+				GetDlgItemTextA(hDlg, IDC_EDIT1, joinerName, sizeof(joinerName));
+				joinerName[sizeof(joinerName) - 1] = '\0'; // 안전하게 null-terminate
+
+				uint8_t selectedRoomId = roomIdList[selIndex];
+				cout << "선택된 방 ID: " << (int)selectedRoomId << endl;
+				// 방 입장 요청
+				SendJoinRoomRequest(sock, joinerName, selectedRoomId);
+
+				// 방 생성 후 방 대기실 다이얼로그 실행
+				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, (LPVOID)false, 0, NULL);
+				if (hThread) CloseHandle(hThread);
+				return TRUE;
+			}
+			else {
+				cout << "선택된 방이 없습니다." << endl;
+			}
+			return TRUE;
+		}
+
 		// "방 만들기" 버튼 클릭
 		case IDC_BUTTON4:
 			HANDLE hThread = CreateThread(NULL, 0, RunRoomCreateDialogThread, NULL, 0, NULL);
@@ -460,7 +520,7 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 
 				std::string* pPlayerName = new std::string(playerName);
 				// 방 생성 후 방 대기실 다이얼로그 실행
-				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, pPlayerName, 0, NULL);
+				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, (LPVOID)true, 0, NULL);
 				if (hThread) CloseHandle(hThread);
 				return TRUE;
 			}
@@ -482,14 +542,13 @@ INT_PTR CALLBACK RoomDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	switch (uMsg) {
 	case WM_INITDIALOG:
 	{
-		// lParam에 전달된 플레이어 이름을 대화상자에 표시
-		std::string* pPlayerName = reinterpret_cast<std::string*>(lParam);
-		if (pPlayerName != nullptr) {
-			// playerName이 char 기반이므로 SetDlgItemTextA를 사용하면 유니코드 설정과 무관하게 바로 적용됨
-			SetDlgItemTextA(hDlg, IDC_PLAYER1_NAME, pPlayerName->c_str());
-			delete pPlayerName; // 사용 완료 후 메모리 해제
-		}
-		SetDlgItemText(hDlg, IDOK, L"게임 시작");
+		hdlgRoomWindow = hDlg; // 대화상자 핸들을 전역 변수에 저장
+
+		bool isHost = (bool)lParam;
+		currentRoomInfo.isHost = isHost;
+		SendConnectedRoomInfoRequest(sock);
+		if(isHost) SetDlgItemText(hDlg, IDOK, L"게임 시작");
+		else SetDlgItemText(hDlg, IDOK, L"준비");
 		return TRUE;
 	}	
 	case WM_COMMAND:

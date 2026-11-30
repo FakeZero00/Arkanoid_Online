@@ -8,7 +8,7 @@ class Session {
 private:
     SOCKET sock = INVALID_SOCKET;
     int    id = 0;
-    std::string playerName;
+    char   playerName[32] = {};
     Room* room = nullptr;              // g_lobbyCs 안에서만 읽고 씀
     CRITICAL_SECTION sendLock;          // 같은 소켓에 두 스레드가 동시에 send 하지 않도록
 
@@ -19,12 +19,16 @@ public:
     // 게터 함수
 	SOCKET GetSocket() const { return sock; }
 	int GetId() const { return id; }
-	std::string GetPlayerName() const { return playerName; }
+	char* GetPlayerName() const { return (char*)playerName; }
 
     //세터 함수
     void SetSocket(SOCKET s) { sock = s; }
     void SetId(int i) { id = i; }
-    void SetPlayerName(const std::string& n) { playerName = n; }
+    void SetPlayerName(const std::string& n)
+    { 
+        strncpy(playerName, n.c_str(), sizeof(playerName) - 1);
+        playerName[sizeof(playerName) - 1] = '\0'; 
+    }
 
     template <typename T>
     bool Send(const T& pkt)

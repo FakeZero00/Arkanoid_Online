@@ -73,7 +73,7 @@
 			"text": "Arkanoid Online",
 			"fontSize": 70.0,
 			"alignment": "Center",
-			"position": [ 960.0, 1000.0 ],
+			"position": [ 800.0, 820.0 ],
 			"color": [ 1.0, 1.0, 1.0, 1.0 ],
 			"layer": 0
           }

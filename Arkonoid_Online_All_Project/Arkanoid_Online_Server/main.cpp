@@ -11,9 +11,15 @@ std::map<Session*, Room*> session2rooms;
 std::map<char*, Room*> name2rooms;
 std::map<uint8_t, Room*> id2rooms;
 
+CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
+int roomIdCounter = 0;
+
 DWORD WINAPI SessionThread(LPVOID arg);
 
 int main() {
+	//카운터 임계 영역 초기화
+	InitializeCriticalSection(&csRoomIdCounter);
+
 	int retval;
 
 	//윈속 초기화
@@ -71,6 +77,9 @@ int main() {
 		HANDLE h = CreateThread(NULL, 0, SessionThread, session, 0, NULL);
 		if (h) CloseHandle(h);
 	}
+
+	//임계 영역 해제
+	DeleteCriticalSection(&csRoomIdCounter);
 }
 
 DWORD WINAPI SessionThread(LPVOID arg)
@@ -82,10 +91,15 @@ DWORD WINAPI SessionThread(LPVOID arg)
 	while ((n = RecvPacket(s->GetSocket(), buf, sizeof(buf))) > 0) {
 		uint16_t type = PeekType(buf);
 
+		// 방 생성 처리
 		if (type == CS_LOBBY_INFO) {
 			RoomInfoPacket pkt;
 			if (ReadTyped(buf, n, pkt)) {
 				printf("[세션 %d] 방 이름=%s, 플레이어 이름=%s\n", s->GetId(), pkt.roomName, pkt.playerName);
+
+				//세션 정보 갱신
+				strncpy(s->GetPlayerName(), pkt.playerName, sizeof(s->GetPlayerName()) - 1);
+				s->GetPlayerName()[sizeof(s->GetPlayerName()) - 1] = '\0';
 
 				// 방 생성 및 세션-방 매핑
 				Room* room = new Room(s);
@@ -97,9 +111,47 @@ DWORD WINAPI SessionThread(LPVOID arg)
 			else printf("[세션 %d] RoomInfoPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 		}
 
+		// 방 목록 새로고침 요청 처리
 		else if (type == CS_REFRESH_REQUEST) {
 			printf("[세션 %d] 방 목록 새로고침 요청\n", s->GetId());
 			SendRoomList(s->GetSocket(), id2rooms);
+		}
+
+		// 접속중인 방 정보 요청 처리
+		else if (type == CS_CONNECTED_ROOM_INFO_REQUEST) {
+			printf("[세션 %d] 접속중인 방 정보 요청\n", s->GetId());
+			Room* room = session2rooms[s];
+			if (room) {
+				ConnectedRoomInfo pkt;
+				SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room);
+				Session* guestSession = room->GetSession(1);
+				if(guestSession) SendConnectedRoomInfo(guestSession->GetSocket(), room);
+			}
+			else printf("[세션 %d] 접속중인 방이 없음 → 무시\n", s->GetId());
+		}
+
+		// 방 참가 요청 처리
+		else if (type == CS_JOIN_REQUEST) {
+			JoinRoomRequestPacket pkt;
+			if (ReadTyped(buf, n, pkt)) {
+				printf("[세션 %d] %s 방 참가 요청: roomId=%u\n", s->GetId(), pkt.playerName, pkt.roomId);
+				// 세션 정보 갱신
+				strncpy(s->GetPlayerName(), pkt.playerName, sizeof(s->GetPlayerName()) - 1);
+				s->GetPlayerName()[sizeof(s->GetPlayerName()) - 1] = '\0';
+
+				// 방 참가 처리
+				auto it = id2rooms.find(pkt.roomId);
+				if (it != id2rooms.end()) {
+					Room* room = it->second;
+					if (room->Join(s)) {
+						session2rooms[s] = room;
+						printf("[세션 %d] %s 방 참가 성공: roomId=%u\n", s->GetId(), s->GetPlayerName(), pkt.roomId);
+					}
+					else printf("[세션 %d] 방 참가 실패: 방이 가득 찼거나 이미 참가한 세션\n", s->GetId());
+				}
+				else printf("[세션 %d] 방 참가 실패: roomId=%u에 해당하는 방이 없음\n", s->GetId(), pkt.roomId);
+			}
+			else printf("[세션 %d] JoinRoomRequestPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 		}
 		
 		/*Room* room = GetRoom(s);

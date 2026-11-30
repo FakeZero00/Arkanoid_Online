@@ -1,9 +1,8 @@
 ﻿#include "Room.h"
 #include <map>
 
-static CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
-//roomIdCounter를 static으로 선언하여 Room 클래스 내에서만 접근 가능하도록 변경
-static int roomIdCounter = 0;
+extern CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
+extern int roomIdCounter;
 
 // 이벤트 검사 · 반영 (Room.cpp 안에서만 사용) -----------------------------------------
 namespace {
@@ -78,6 +77,12 @@ Room::~Room()
     DeleteCriticalSection(&cs);
 }
 
+// 쓰기 전용 ------------------------------------------------------------------------
+void Room::SetIsReady(int idx, bool state)
+{
+    isReady[idx] = state;
+}
+
 // 읽기 전용 ------------------------------------------------------------------------
 RoomState Room::GetState() const
 {
@@ -126,12 +131,17 @@ char* Room::GetRoomName() const
 char* Room::GetPlayerName(int idx) const
 {
 	if (idx < 0 || idx > 1) return nullptr;
-	return (char*)playerName[idx];
+	return sessions[idx] ? sessions[idx]->GetPlayerName() : nullptr;
 }
 
 uint8_t Room::GetId() const
 {
 	return roomId;
+}
+
+bool Room::GetIsReady(int idx) const
+{
+    return isReady[idx];
 }
 
 // 동작 -----------------------------------------------------------------------------
@@ -346,6 +356,31 @@ void Room::OnLeave(Session* s)
 }
 
 ////////////////////패킷용 함수//////////////////////////
+// 접속중인 방 정보 송신(코드는 Room.cpp에 있음)
+bool SendConnectedRoomInfo(SOCKET sock, Room* room)
+{
+    ConnectedRoomInfo p{};
+    p.size = sizeof(ConnectedRoomInfo);
+    p.type = SC_CONNECTED_ROOM_INFO;
+
+    p.roomId = room->GetId();
+    strncpy_s(p.hostName, room->GetPlayerName(0), sizeof(p.hostName) - 1);
+    p.hostName[sizeof(p.hostName) - 1] = '\0';
+
+    if (room->GetSession(1) != nullptr) {
+        strncpy_s(p.guestName, room->GetPlayerName(1), sizeof(p.guestName) - 1);
+        p.guestName[sizeof(p.guestName) - 1] = '\0';
+        p.guestReady = room->GetIsReady(1);
+    }
+    else {
+        strncpy_s(p.guestName, "Player2_Name", sizeof(p.guestName) - 1);
+        p.guestName[sizeof(p.guestName) - 1] = '\0';
+        p.guestReady = false;
+    }
+
+    return SendTyped(sock, p);
+}
+
 //방 정보 송신
 bool SendRoomList(SOCKET sock, std::map<uint8_t, Room*> id2rooms)
 {

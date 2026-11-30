@@ -22,12 +22,12 @@ void BousController::Update(float deltaTime)
 void BousController::OnTriggerEnter(Object* other)
 {
 	if (other->name == WallColLName) {
-		cout << "Left wall collision" << endl;
+		//cout << "Left wall collision" << endl;
 		canMoveLeft = false;
 		ballController->canMoveLeft = false;
 	}
 	else if (other->name == WallColRName) {
-		cout << "Right wall collision" << endl;
+		//cout << "Right wall collision" << endl;
 		canMoveRight = false;
 		ballController->canMoveRight = false;
 	}

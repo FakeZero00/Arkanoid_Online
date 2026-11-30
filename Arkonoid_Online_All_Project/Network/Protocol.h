@@ -12,6 +12,7 @@
 #include <winsock2.h>
 #include <cstdint>
 #include <vector>
+#include <map>
 #pragma comment(lib, "ws2_32")
 
 class Room;
@@ -26,7 +27,9 @@ enum LobbyType : uint16_t {
     CS_LOBBY_INFO = LOBBY_TCP_BEGIN,        // 클라이언트 → 서버 : 방 정보 (방 이름, 플레이어 이름)
 	CS_REFRESH_REQUEST,                     // 클라이언트 → 서버 : 방 목록 새로고침 요청
 	SC_ROOM_LIST,                           // 서버 → 클라이언트 : 방 목록 (RoomListPacket)
-	CS_JOIN_REQUEST                         // 클라이언트 → 서버 : 방 참가 요청 (RoomInfoPacket)
+	CS_JOIN_REQUEST,                        // 클라이언트 → 서버 : 방 참가 요청 (RoomInfoPacket)
+	CS_CONNECTED_ROOM_INFO_REQUEST,         // 클라이언트 → 서버 : 접속중인 방 정보 요청
+    SC_CONNECTED_ROOM_INFO                 // 서버 → 클라이언트 : 접속중인 방 정보 전송
 };
 
 enum InGameTcpType : uint16_t {
@@ -71,8 +74,22 @@ struct RoomInfoPacket : PacketHeader {
 };
 
 //새로고침 요청 패킷
-struct RefreshRequestPacket : PacketHeader {
+struct RequestPacket : PacketHeader {
     // 추가적인 정보가 필요할 경우 여기에 필드를 추가할 수 있습니다.
+};
+
+//방 접속 요청 패킷
+struct JoinRoomRequestPacket : PacketHeader {
+	char playerName[32];            // 플레이어 이름
+    uint8_t roomId;                // 방 ID
+};
+
+//접속중인 방 정보 패킷
+struct ConnectedRoomInfo : PacketHeader {
+	uint8_t roomId;                 // 방 ID
+    char hostName[32];              // 호스트 이름
+	char guestName[32];             // 게스트 이름
+	bool guestReady;                // 게스트 준비 여부
 };
 
 //방 목록 패킷
@@ -116,7 +133,9 @@ static_assert(sizeof(TimeSyncPacket)  == 6,  "TimeSyncPacket 크기 확인");
 static_assert(sizeof(GameEndPacket)   == 14, "GameEndPacket 크기 확인");
 static_assert(sizeof(GameStartPacket) == 12, "GameStartPacket 크기 확인");
 static_assert(sizeof(RoomInfoPacket) == 68, "RoomInfoPacket 크기 확인");
-static_assert(sizeof(RefreshRequestPacket) == 4, "RefreshRequestPacket 크기 확인");
+static_assert(sizeof(JoinRoomRequestPacket) == 37, "JoinRoomRequestPacket 크기 확인");
+static_assert(sizeof(ConnectedRoomInfo) == 70, "ConnectedRoomInfo 크기 확인");
+static_assert(sizeof(RequestPacket) == 4, "RequestPacket 크기 확인");
 
 // 패킷 ---------------------------------------------------------------------------------
 inline GameEventPacket MakeGameEvent(EventType e, uint32_t timeMs, uint32_t score,
@@ -304,12 +323,40 @@ inline bool SendRoomInfo(SOCKET sock, const char* roomName, const char* playerNa
 //새로고침 요청
 inline bool SendRefreshRequest(SOCKET sock)
 {
-    RefreshRequestPacket p{};
-    p.size = sizeof(RefreshRequestPacket);
+    RequestPacket p{};
+    p.size = sizeof(RequestPacket);
     p.type = CS_REFRESH_REQUEST;
 
     return SendTyped(sock, p);
 }
+
+//방 접속 요청
+inline bool SendJoinRoomRequest(SOCKET sock, const char* playerName, uint8_t roomId)
+{
+	JoinRoomRequestPacket p{};
+	p.size = sizeof(JoinRoomRequestPacket);
+	p.type = CS_JOIN_REQUEST;
+	
+	// 플레이어 이름 복사
+	strncpy_s(p.playerName, playerName, sizeof(p.playerName) - 1);
+	p.playerName[sizeof(p.playerName) - 1] = '\0';
+    p.roomId = roomId;
+
+	return SendTyped(sock, p);
+}
+
+// 접속중인 방 정보 송신 요청
+inline bool SendConnectedRoomInfoRequest(SOCKET sock)
+{
+	RequestPacket p{};
+	p.size = sizeof(RequestPacket);
+	p.type = CS_CONNECTED_ROOM_INFO_REQUEST;
+
+	return SendTyped(sock, p);
+}
+
+// 접속중인 방 정보 송신(코드는 Room.cpp에 있음)
+bool SendConnectedRoomInfo(SOCKET sock, Room* room);
 
 //방 정보 송신(코드는 Room.cpp에 있음)
 bool SendRoomList(SOCKET sock, std::map<uint8_t, Room*> id2rooms);
