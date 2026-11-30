@@ -49,6 +49,9 @@ HANDLE hRecvThread;
 INT_PTR dlgWindow;
 HWND hdlgWindow;
 
+vector<uint8_t> roomIdList;		// 서버에서 받은 방 ID 목록
+map<uint8_t, string> id2rooms;	// 방 ID → 방 이름 (서버에서 받은 방 목록을 저장)
+
 ///////////////////////////////////////
 
 DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
@@ -57,14 +60,21 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 
 	while ((n = RecvPacket(sock, buf, sizeof(buf))) > 0) {
 		uint16_t type = PeekType(buf);
-		SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_RESETCONTENT, 0, 0);
-		if (type == SC_ROOM_LIST) {
-			RoomListPacket pkt;
 
+		if (type == SC_ROOM_LIST) {
+			SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_RESETCONTENT, 0, 0);
+			roomIdList.clear();
+			id2rooms.clear();
+
+			RoomListPacket pkt;
 			if (ReadTyped(buf, n, pkt)) {
 				for (int i = 0; i < pkt.roomCount; ++i) {
-					cout << "방 이름: " << pkt.roomName[i] << endl;
-					SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_ADDSTRING, 0, (LPARAM)pkt.roomName[i]);
+					id2rooms[pkt.roomID[i]] = string(pkt.roomName[i]);
+				}
+				for (auto pair : id2rooms) {
+					cout << "방 ID: " << (int)pair.first << ", 방 이름: " << pair.second << endl;
+					roomIdList.push_back(pair.first);
+					SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_ADDSTRING, 0, (LPARAM)pair.second.c_str());
 				}
 				cout << "방 목록을 받았습니다." << endl;
 			}

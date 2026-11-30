@@ -78,7 +78,8 @@ struct RefreshRequestPacket : PacketHeader {
 //방 목록 패킷
 struct RoomListPacket : PacketHeader {
 	uint8_t roomCount;             // 방 개수
-	char roomName[5][32];         // 각 방 이름
+	uint8_t roomID[5];             // 각 방의 고유 ID
+	char roomName[5][32];          // 각 방 이름
 };
 
 //TCP 패킷
@@ -311,4 +312,4 @@ inline bool SendRefreshRequest(SOCKET sock)
 }
 
 //방 정보 송신(코드는 Room.cpp에 있음)
-bool SendRoomList(SOCKET sock, std::vector<Room*> rooms);
+bool SendRoomList(SOCKET sock, std::map<uint8_t, Room*> id2rooms);

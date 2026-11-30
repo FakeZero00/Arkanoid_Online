@@ -24,6 +24,7 @@ inline constexpr const char* EVENT_NAME[EVENT_COUNT] = {
 // 상태를 바꾸는 판단(확인 + 변경)은 반드시 Room 안의 함수에서 잠금 하나로 처리
 class Room {
 private:
+	uint8_t roomId;
     char roomName[32] = {};
     char playerName[2][32] = { {} };
 
@@ -46,6 +47,7 @@ public:
     uint32_t  GetScore(int idx) const;
     char*     GetRoomName() const;
 	char* GetPlayerName(int idx) const;
+    uint8_t  GetId() const;  // 고유한 방 ID
 
 private:
     int IndexOf(Session* s) const;          // 잠금을 잡은 상태에서만 호출

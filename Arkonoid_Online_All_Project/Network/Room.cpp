@@ -1,4 +1,9 @@
 ﻿#include "Room.h"
+#include <map>
+
+static CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
+//roomIdCounter를 static으로 선언하여 Room 클래스 내에서만 접근 가능하도록 변경
+static int roomIdCounter = 0;
 
 // 이벤트 검사 · 반영 (Room.cpp 안에서만 사용) -----------------------------------------
 namespace {
@@ -54,6 +59,10 @@ Room::Room(Session* host)
     InitializeCriticalSection(&cs);
     hStop = CreateEvent(nullptr, TRUE, FALSE, nullptr);     // 수동 리셋: 한 번 켜면 계속 켜짐
     sessions[0] = host;
+
+    EnterCriticalSection(&csRoomIdCounter);
+	roomId = roomIdCounter++; // 고유한 roomId 할당
+    LeaveCriticalSection(&csRoomIdCounter);
 }
 
 Room::~Room()
@@ -118,6 +127,11 @@ char* Room::GetPlayerName(int idx) const
 {
 	if (idx < 0 || idx > 1) return nullptr;
 	return (char*)playerName[idx];
+}
+
+uint8_t Room::GetId() const
+{
+	return roomId;
 }
 
 // 동작 -----------------------------------------------------------------------------
@@ -333,15 +347,16 @@ void Room::OnLeave(Session* s)
 
 ////////////////////패킷용 함수//////////////////////////
 //방 정보 송신
-bool SendRoomList(SOCKET sock, std::vector<Room*> rooms)
+bool SendRoomList(SOCKET sock, std::map<uint8_t, Room*> id2rooms)
 {
     RoomListPacket p{};
     p.size = sizeof(RoomListPacket);
     p.type = SC_ROOM_LIST;
-    p.roomCount = static_cast<uint8_t>(rooms.size());
-    for (int i = 0; i < p.roomCount; ++i) {
-        strncpy_s(p.roomName[i], rooms[i]->GetRoomName(), sizeof(p.roomName[i]) - 1);
-        p.roomName[i][sizeof(p.roomName[i]) - 1] = '\0';
+    p.roomCount = static_cast<uint8_t>(id2rooms.size());
+    for (const auto& pair : id2rooms) {
+		p.roomID[pair.first] = pair.first;
+        strncpy_s(p.roomName[pair.first], pair.second->GetRoomName(), sizeof(p.roomName[pair.first]) - 1);
+        p.roomName[pair.first][sizeof(p.roomName[pair.first]) - 1] = '\0';
     }
 
     return SendTyped(sock, p);
