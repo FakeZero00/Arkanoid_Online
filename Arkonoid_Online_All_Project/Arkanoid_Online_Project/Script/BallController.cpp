@@ -37,7 +37,7 @@ void BallController::OnTriggerEnter(Object* other) {
 	vec3 dir = otherTr->position - tr->position;
 	speed += 1.0f; //충돌할 때마다 속도 증가
 	speed = std::min(speed, 30.0f); //최대 속도 제한
-	cout << "Ball Speed: " << speed << endl;
+	//cout << "Ball Speed: " << speed << endl;
 	velocity = normalize(velocity) * speed;
 	
 

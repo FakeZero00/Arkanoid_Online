@@ -14,7 +14,7 @@ void BlockGenerator::Start() {
 				Object* block = gameObject->Instantiate("Block" + to_string(i));
 				Transform* blockTr = block->GetComponent<Transform>();
 				block->AddComponent<MeshRenderer3D>(meshChache["Block"], materialChache[colors[row]]);
-				block->AddComponent<BoxCollider>(vec3{ 0.0f, 0.0f, 0.0f }, vec3{ 1.0f, 1.0f, 1.0f })->isDebug = true;
+				block->AddComponent<BoxCollider>(vec3{ 0.0f, 0.0f, 0.0f }, vec3{ 1.0f, 1.0f, 1.0f })->isTrigger = true;
 				block->AddComponent<BlockBehavior>(colors[row], BallName, row * 11 + i, isLocal);	// 블록 번호 = 줄 * 11 + 칸
 
 				float xPos = -14.14f + (2.828f * (float)i);

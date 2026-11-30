@@ -126,6 +126,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
@@ -146,6 +147,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
@@ -257,6 +259,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 1.0, 1.0, 1.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         },
@@ -302,6 +305,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "radius": 0.9,
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         },
@@ -369,6 +373,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
@@ -389,6 +394,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
@@ -409,6 +415,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 31.0, 2.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
@@ -500,6 +507,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 1.0, 1.0, 1.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         },
@@ -545,6 +553,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "radius": 0.9,
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         },
