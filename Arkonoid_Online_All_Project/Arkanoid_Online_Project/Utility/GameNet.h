@@ -14,7 +14,30 @@ constexpr int BLOCK_SCORE_SILVER = 200;     // 2번 맞아야 깨지는 블록
 
 namespace GameNet {
 
-// 게임 시작 · 종료 (11/22 수신 스레드에서 호출) -----------------------------------
+// 상대 이벤트 1개 (SC_OPP_EVENT 본문). 수신 스레드가 큐에 넣고 메인 스레드가 꺼내 씀
+struct OppEvent {
+    uint32_t timeMs;
+    uint8_t  event;     // EventType (Protocol.h). BLOCK_BROKEN = 1
+    uint8_t  arg8;
+    uint16_t arg16;     // 블록 이벤트면 판 안 블록 번호 (줄 * 11 + 칸)
+    int32_t  arg32;
+    uint32_t score;     // 상대 총점
+};
+
+// 수신 (12/1) ------------------------------------------------------------------------
+// 수신 스레드(main.cpp RunReceiveRoomTCPThread)에서 호출. 인게임 TCP 패킷(100~149)이면 처리하고 true
+// 게임 오브젝트는 건드리지 않음 (Hierarchy는 스레드 안전하지 않음) → 상대 이벤트는 큐에만 넣음
+bool OnPacket(const char* buf, int len);
+
+// 메인 스레드(컴포넌트 Update)에서 호출. 꺼낼 이벤트가 있으면 out에 채우고 true
+bool PopOppEvent(OppEvent& out);
+
+uint32_t GetOppScore();                 // 마지막으로 받은 상대 총점
+uint16_t GetRemainSec();                // 마지막 SC_TIME_SYNC 값
+bool     IsOppLeft();                   // SC_OPP_LEFT 받음
+int      GetResult();                   // SC_GAME_END 결과. -1 = 아직, 0 패배, 1 승리, 2 무승부
+
+// 게임 시작 · 종료 (수신 스레드에서 호출) -------------------------------------------
 void     OnGameStart(uint16_t timeLimitSec, uint16_t countdownMs);  // SC_GAME_START 받았을 때
 void     OnGameEnd();                                               // SC_GAME_END 받았을 때
 bool     IsPlaying();                   // 시작 후 ~ 종료 전
