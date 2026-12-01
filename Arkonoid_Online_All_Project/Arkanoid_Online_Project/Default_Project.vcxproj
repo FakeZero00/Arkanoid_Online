@@ -61,6 +61,7 @@
     <ClInclude Include="Script\BallController.h" />
     <ClInclude Include="Script\BlockBehavior.h" />
     <ClInclude Include="Script\BousController.h" />
+    <ClInclude Include="Script\GameManager.h" />
     <ClInclude Include="Script\SceneCamera.h" />
     <ClInclude Include="Script\BlockGenerator.h" />
     <ClInclude Include="Utility\ColliderManager.h" />
@@ -99,6 +100,7 @@
     <ClCompile Include="Script\BallController.cpp" />
     <ClCompile Include="Script\BlockBehavior.cpp" />
     <ClCompile Include="Script\BousController.cpp" />
+    <ClCompile Include="Script\GameManager.cpp" />
     <ClCompile Include="Script\SceneCamera.cpp" />
     <ClCompile Include="Script\BlockGenerator.cpp" />
     <ClCompile Include="Utility\ColliderManager.cpp" />

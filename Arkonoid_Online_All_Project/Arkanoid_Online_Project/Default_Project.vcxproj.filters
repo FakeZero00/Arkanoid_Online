@@ -219,6 +219,9 @@
     <ClInclude Include="Utility\stb_truetype.h">
       <Filter>Utility\Header</Filter>
     </ClInclude>
+    <ClInclude Include="Script\GameManager.h">
+      <Filter>Script</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Component\MeshRenderer3D.cpp">
@@ -319,6 +322,9 @@
     </ClCompile>
     <ClCompile Include="Data_Structure\UIComponent.cpp">
       <Filter>Data_Structure\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Script\GameManager.cpp">
+      <Filter>Script</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

@@ -153,6 +153,19 @@ DWORD WINAPI SessionThread(LPVOID arg)
 			}
 			else printf("[세션 %d] JoinRoomRequestPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 		}
+
+		//게임 시작 요청 처리
+		else if (type == CS_GAME_START_REQUEST) {
+			Room* room = session2rooms[s];
+			if (room) {
+				if (room->GetSession(0) == s) {
+					room->StartGame();
+					printf("[세션 %d] 게임 시작 요청: roomId=%u\n", s->GetId(), room->GetId());
+				}
+				else printf("[세션 %d] 게임 시작 요청 실패: 방장만 게임 시작 가능\n", s->GetId());
+			}
+			else printf("[세션 %d] 게임 시작 요청 실패: 방이 없음\n", s->GetId());
+		}
 		
 		/*Room* room = GetRoom(s);
 		if (!room) {

@@ -5,6 +5,7 @@
 #include <tchar.h>
 #include <locale>
 #include <unordered_map>
+//#include "GameNet.h"
 using namespace std;
 
 #define SERVERIP	"127.0.0.1"
@@ -553,8 +554,19 @@ INT_PTR CALLBACK RoomDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	}	
 	case WM_COMMAND:
 		switch (LOWORD(wParam)) {
+			case IDOK:
+				if (currentRoomInfo.isHost) {
+					// 호스트인 경우 게임 시작 요청
+					SendGameStartRequest(sock);
+					cout << "게임 시작 요청 전송" << endl;
+				}
+				else {
+					// 게스트인 경우 준비 상태 토글
+				}
+			return TRUE;
+
 			//나가기 버튼
-			case(IDCANCEL):
+			case IDCANCEL:
 				cout << "방 나가기 버튼 클릭" << endl;
 				EndDialog(hDlg, 0);
 				return TRUE;
