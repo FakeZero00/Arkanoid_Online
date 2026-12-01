@@ -2,6 +2,7 @@
   "SceneName": "Default_Scene",
   "Objects": [
     {
+	  "isValid": true,
       "name": "MainCamera",
       "parent": "",
       "transform": {
@@ -27,6 +28,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "Directional Light",
       "parent": "",
       "transform": {
@@ -55,6 +57,31 @@
       ]
     },
 	{
+	  "isValid": true,
+      "name": "MainTitle_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Arkanoid Online",
+			"fontSize": 70.0,
+			"alignment": "Center",
+			"position": [ 800.0, 820.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
       "name": "Player_Root",
       "parent": "",
       "transform": {
@@ -64,6 +91,7 @@
       }
     },
 	{
+	  "isValid": true,
       "name": "pWall",
       "parent": "Player_Root",
       "transform": {
@@ -84,6 +112,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "pWallCol.L",
       "parent": "pWall",
       "transform": {
@@ -97,12 +126,14 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
       ]
     },
 	{
+	  "isValid": true,
       "name": "pWallCol.R",
       "parent": "pWall",
       "transform": {
@@ -116,12 +147,14 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
       ]
     },
 	{
+	  "isValid": true,
       "name": "pWallCol.T",
       "parent": "pWall",
       "transform": {
@@ -141,6 +174,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "pAI_Door.L",
       "parent": "pWall",
       "transform": {
@@ -161,6 +195,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "pAI_Door.R",
       "parent": "pWall",
       "transform": {
@@ -181,6 +216,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "pBlock_Generator",
       "parent": "Player_Root",
       "transform": {
@@ -193,12 +229,14 @@
           "type": "BlockGenerator",
 		  "properties": {
 			  "stage": 1,
-			  "BallName": "pBall"
+			  "BallName": "pBall",
+			  "isLocal": true
 		  }
         }
       ]
     },
 	{
+	  "isValid": true,
       "name": "pBous",
       "parent": "Player_Root",
       "transform": {
@@ -221,6 +259,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 1.0, 1.0, 1.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         },
@@ -243,6 +282,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "pBall",
       "parent": "Player_Root",
       "transform": {
@@ -265,6 +305,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "radius": 0.9,
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         },
@@ -287,6 +328,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "Opponent_Root",
       "parent": "",
       "transform": {
@@ -296,6 +338,7 @@
       }
     },
 	{
+	  "isValid": true,
       "name": "oWall",
       "parent": "Opponent_Root",
       "transform": {
@@ -316,6 +359,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "oWallCol.L",
       "parent": "oWall",
       "transform": {
@@ -329,12 +373,14 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
       ]
     },
 	{
+	  "isValid": true,
       "name": "oWallCol.R",
       "parent": "oWall",
       "transform": {
@@ -348,12 +394,14 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
       ]
     },
 	{
+	  "isValid": true,
       "name": "oWallCol.T",
       "parent": "oWall",
       "transform": {
@@ -367,12 +415,14 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 31.0, 2.0, 2.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         }
       ]
     },
 	{
+	  "isValid": true,
       "name": "oAI_Door.L",
       "parent": "oWall",
       "transform": {
@@ -393,6 +443,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "oAI_Door.R",
       "parent": "oWall",
       "transform": {
@@ -413,6 +464,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "oBlock_Generator",
       "parent": "Opponent_Root",
       "transform": {
@@ -425,12 +477,14 @@
           "type": "BlockGenerator",
 		  "properties": {
 			  "stage": 1,
-			  "BallName": "oBall"
+			  "BallName": "oBall",
+			  "isLocal": false
 		  }
         }
       ]
     },
 	{
+	  "isValid": true,
       "name": "oBous",
       "parent": "Opponent_Root",
       "transform": {
@@ -453,6 +507,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 1.0, 1.0, 1.0 ],
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         },
@@ -475,6 +530,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "oBall",
       "parent": "Opponent_Root",
       "transform": {
@@ -497,6 +553,7 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "radius": 0.9,
+			  "isTrigger": true,
 			  "isDebug": true
 		  }
         },

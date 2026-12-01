@@ -2,6 +2,7 @@
   "SceneName": "Default_Scene",
   "Objects": [
     {
+	  "isValid": true,
       "name": "MainCamera",
       "parent": "",
       "transform": {
@@ -24,6 +25,7 @@
       ]
     },
 	{
+	  "isValid": true,
       "name": "MinimapCamera",
       "parent": "",
       "transform": {
@@ -46,6 +48,36 @@
       ]
     },
 	{
+	  "isValid": true,
+      "name": "Directional Light",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 10.0, 10.0 ],
+        "rotation": [ 150.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+		{
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "SpotLight",
+            "materials":[
+				"Green"
+			]
+          }
+        },
+        {
+          "type": "Light",
+          "properties": {
+            "lightType": "Directional",
+            "lightColor": [1.0, 1.0, 1.0, 1.0],
+            "intensity": 1.0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
       "name": "Test",
       "parent": "",
       "transform": {
@@ -68,12 +100,13 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "size": [ 1.0, 1.0, 1.0 ],
-			  "isDebug": true
+			  "isDebug": false
 		  }
         }
       ]
     },
 	{
+	  "isValid": true,
       "name": "Test2",
       "parent": "",
       "transform": {
@@ -87,7 +120,7 @@
           "properties": {
             "mesh": "Sphere",
             "materials":[
-				"Blue"
+				"ColorGrid"
 			]
           }
         },
@@ -96,14 +129,134 @@
 		  "properties": {
 			  "center": [ 0.0, 0.0, 0.0 ],
 			  "radius": 1.0,
-			  "isDebug": true
+			  "isDebug": false
 		  }
         },
 		{
           "type": "RigidBody"
         },
 		{
-			"type": "TestScript"
+			"type": "TestScript",
+			"properties": {
+			  "testButton": "UIButton_Test",
+			  "testProgressBar": "UIProgressBar_Test"
+		  }
+		}
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "MeetMat",
+      "parent": "",
+      "transform": {
+        "position": [ 5.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 0.4, 0.4, 0.4 ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "MeetMat",
+            "materials":[
+				"MeetMat_Head",
+				"MeetMat_Body",
+				"MeetMat_Base"
+			]
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "UIImage_Test",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIImage",
+          "properties": {
+            "texture": "Color_Grid",
+            "position": [10.0, 100.0],
+			"size": [512.0, 512.0],
+			"color": [1.0, 1.0, 1.0, 1.0],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "UIButton_Test",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIButton",
+		  "properties": {
+			"position": [ 810.0, 200.0 ],
+			"size": [ 300.0, 80.0 ],
+			"normalColor": [ 1.0, 1.0, 1.0, 1.0 ],
+			"hoverColor": [ 0.8, 0.9, 1.0, 1.0 ],
+			"pressedColor": [ 0.5, 0.6, 0.8, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "UIText_Test",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "arial",
+			"text": "Press!",
+			"fontSize": 70.0,
+			"alignment": "Center",
+			"position": [ 960.0, 220.0 ],
+			"color": [ 0.0, 0.0, 0.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "UIProgressBar_Test",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIProgressBar",
+		  "properties": {
+			"position": [ 100.0, 980.0 ],
+			"size": [ 400.0, 36.0 ],
+			"padding": [ 4.0, 4.0 ],
+			"backgroundColor": [ 0.1, 0.1, 0.1, 0.9 ],
+			"fillColor": [ 0.2, 0.85, 0.35, 1.0 ],
+			"progress": 1.0,
+			"layer": 0
+			}
 		}
       ]
     }

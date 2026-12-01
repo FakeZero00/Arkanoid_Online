@@ -14,6 +14,7 @@
 #define IDC_EDIT2                       1009
 #define IDC_PLAYER1_NAME                1012
 #define IDC_PLAYER2_NAME                1013
+#define IDC_PLAYER2_READY               1014
 
 // Next default values for new objects
 // 
@@ -21,7 +22,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        109
 #define _APS_NEXT_COMMAND_VALUE         40001
-#define _APS_NEXT_CONTROL_VALUE         1014
+#define _APS_NEXT_CONTROL_VALUE         1015
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

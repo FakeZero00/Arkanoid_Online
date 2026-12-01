@@ -6,12 +6,13 @@
 #include <tchar.h>
 #include <locale>
 #include <cstring>
+#include <unordered_map>
 using namespace std;
 
 #define SERVERIP	"127.0.0.1"
 #define SERVERPORT	9090
 
-/////////////¾À ÀÓÆ÷Æ®/////////////
+/////////////ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®/////////////
 #include "Default_Scene.h"
 ///////////////////////////////////
 
@@ -27,27 +28,49 @@ map<string, GLuint> vertexShaders;
 map<string, GLuint> fragmentShaders;
 map<string, GLuint> shaders;
 
-//½ºÅ©¸° »çÀÌÁî ¼³Á¤
-ScreenSize screenSize{ 1920, 1080 };
+//ï¿½ï¿½Å©ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+ScreenSize screenSize{ 1600, 900 };
 
-//Mesh, Material °´Ã¼ Ä³½Ã
+//Mesh, Material ï¿½ï¿½Ã¼ Ä³ï¿½ï¿½
 map<string, Mesh*> meshChache;
 map<string, Material*> materialChache;
+map<string, Texture*> textureChache;
+map<string, Font*> fontChache;
 
 ////////////////////////////////////////
-//À©µµ¿ì ´ÙÀÌ¾ó·Î±× °ü·Ã º¯¼ö, ÇÔ¼ö
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì¾ï¿½Î±ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½, ï¿½Ô¼ï¿½
 
-// ´ëÈ­»óÀÚ ÇÁ·Î½ÃÀú
+// ï¿½ï¿½È­ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Î½ï¿½ï¿½ï¿½
 INT_PTR CALLBACK DlgProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK RoomCreateDlgProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK RoomDlgProc(HWND, UINT, WPARAM, LPARAM);
 
 ////////////////////////////////////////
-//³×Æ®¿öÅ© º¯¼ö
+//ï¿½ï¿½Æ®ï¿½ï¿½Å© ï¿½ï¿½ï¿½ï¿½
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ß¿ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ê¿ï¿½
+CRITICAL_SECTION csRoomIdCounter; // roomIdCounterï¿½ï¿½ ï¿½ï¿½È£ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ Å©ï¿½ï¿½Æ¼ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+int roomIdCounter = 0;
+
 SOCKET sock;
 HANDLE hRecvThread;
 INT_PTR dlgWindow;
 HWND hdlgWindow;
+HWND hdlgRoomWindow;
+
+vector<uint8_t> roomIdList;		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ID ï¿½ï¿½ï¿½
+unordered_map<uint8_t, string> id2rooms;	// ï¿½ï¿½ ID ï¿½ï¿½ ï¿½ï¿½ ï¿½Ì¸ï¿½ (ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½)
+
+struct RoomInfo {
+	bool isHost;
+
+	uint8_t roomId;
+	string roomName;
+	string hostName;
+	string guestName;
+	bool guestReady;
+};
+
+RoomInfo currentRoomInfo; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 
 ///////////////////////////////////////
 
@@ -57,16 +80,40 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 
 	while ((n = RecvPacket(sock, buf, sizeof(buf))) > 0) {
 		uint16_t type = PeekType(buf);
-		SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_RESETCONTENT, 0, 0);
-		if (type == SC_ROOM_LIST) {
-			RoomListPacket pkt;
 
+		if (type == SC_ROOM_LIST) {
+			SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_RESETCONTENT, 0, 0);
+			roomIdList.clear();
+			id2rooms.clear();
+
+			RoomListPacket pkt;
 			if (ReadTyped(buf, n, pkt)) {
 				for (int i = 0; i < pkt.roomCount; ++i) {
-					cout << "¹æ ÀÌ¸§: " << pkt.roomName[i] << endl;
-					SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_ADDSTRING, 0, (LPARAM)pkt.roomName[i]);
+					id2rooms[pkt.roomID[i]] = string(pkt.roomName[i]);
 				}
-				cout << "¹æ ¸ñ·ÏÀ» ¹Þ¾Ò½À´Ï´Ù." << endl;
+				for (auto pair : id2rooms) {
+					cout << "ï¿½ï¿½ ID: " << (int)pair.first << ", ï¿½ï¿½ ï¿½Ì¸ï¿½: " << pair.second << endl;
+					roomIdList.push_back(pair.first);
+					SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_ADDSTRING, 0, (LPARAM)pair.second.c_str());
+				}
+				cout << "ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ¾Ò½ï¿½ï¿½Ï´ï¿½." << endl;
+			}
+		}
+
+		else if (type == SC_CONNECTED_ROOM_INFO) {
+			ConnectedRoomInfo pkt;
+			if (ReadTyped(buf, n, pkt)) {
+				currentRoomInfo.roomId = pkt.roomId;
+				currentRoomInfo.hostName = string(pkt.hostName);
+				currentRoomInfo.guestName = string(pkt.guestName);
+				currentRoomInfo.guestReady = pkt.guestReady;
+				cout << "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½: ï¿½ï¿½ ID=" << (int)currentRoomInfo.roomId
+					<< ", È£ï¿½ï¿½Æ® ï¿½Ì¸ï¿½=" << currentRoomInfo.hostName
+					<< ", ï¿½Ô½ï¿½Æ® ï¿½Ì¸ï¿½=" << currentRoomInfo.guestName
+					<< ", ï¿½Ô½ï¿½Æ® ï¿½Øºï¿½ ï¿½ï¿½ï¿½ï¿½=" << (currentRoomInfo.guestReady ? "Ready" : "Not Ready") << endl;
+				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER1_NAME, currentRoomInfo.hostName.c_str());
+				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_NAME, currentRoomInfo.guestName.c_str());
+				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_READY, currentRoomInfo.guestReady ? "Ready" : "Not Ready");
 			}
 		}
 	}
@@ -75,10 +122,10 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 }
 
 DWORD WINAPI RunDialogThread(LPVOID lpParam) {
-	// ÇöÀç ÇÁ·Î±×·¥ÀÇ ÀÎ½ºÅÏ½º ÇÚµéÀ» °¡Á®¿É´Ï´Ù.
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Î±×·ï¿½ï¿½ï¿½ ï¿½Î½ï¿½ï¿½Ï½ï¿½ ï¿½Úµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½É´Ï´ï¿½.
 	HINSTANCE hInstance = GetModuleHandle(NULL);
 
-	//À©¼Ó ÃÊ±âÈ­
+	//ï¿½ï¿½ï¿½ï¿½ ï¿½Ê±ï¿½È­
 	WSADATA wsa;
 	if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
 		err_quit("WSAStartup()");
@@ -87,12 +134,12 @@ DWORD WINAPI RunDialogThread(LPVOID lpParam) {
 
 	int retval;
 
-	// ¼ÒÄÏ »ý¼º
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	sock = socket(AF_INET, SOCK_STREAM, 0);
 	if (sock == INVALID_SOCKET) err_quit("socket()");
 
 	// connect()
-	cout << "¼­¹ö¿¡ ¿¬°á Áß..." << endl;
+	cout << "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½..." << endl;
 	struct sockaddr_in serveraddr;
 	memset(&serveraddr, 0, sizeof(serveraddr));
 	serveraddr.sin_family = AF_INET;
@@ -100,30 +147,30 @@ DWORD WINAPI RunDialogThread(LPVOID lpParam) {
 	serveraddr.sin_port = htons(SERVERPORT);
 	retval = connect(sock, (struct sockaddr*)&serveraddr, sizeof(serveraddr));
 	if (retval == SOCKET_ERROR) err_quit("connect()");
-	cout << "¼­¹ö¿¡ ¿¬°á ¿Ï·á." << endl;
+	cout << "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ï·ï¿½." << endl;
 
-	// ´ëÈ­»óÀÚ »ý¼º
+	// ï¿½ï¿½È­ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	hRecvThread = CreateThread(NULL, 0, RunReceiveRoomTCPThread, NULL, 0, NULL);
 	dlgWindow = DialogBox(hInstance, MAKEINTRESOURCE(IDD_DIALOG1), NULL, DlgProc);
 	return 0;
 }
 
 DWORD WINAPI RunRoomCreateDialogThread(LPVOID lpParam) {
-	// 1. ÇöÀç ÇÁ·Î±×·¥ÀÇ ÀÎ½ºÅÏ½º ÇÚµéÀ» °¡Á®¿É´Ï´Ù.
+	// 1. ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Î±×·ï¿½ï¿½ï¿½ ï¿½Î½ï¿½ï¿½Ï½ï¿½ ï¿½Úµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½É´Ï´ï¿½.
 	HINSTANCE hInstance = GetModuleHandle(NULL);
 
-	// 2. ´ëÈ­»óÀÚ »ý¼º
+	// 2. ï¿½ï¿½È­ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	DialogBox(hInstance, MAKEINTRESOURCE(IDD_DIALOG2), NULL, RoomCreateDlgProc);
 	return 0;
 }
 
 DWORD WINAPI RunRoomDialogThread(LPVOID lpParam) {
-	// 1. ÇöÀç ÇÁ·Î±×·¥ÀÇ ÀÎ½ºÅÏ½º ÇÚµéÀ» °¡Á®¿É´Ï´Ù.
+	// 1. ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Î±×·ï¿½ï¿½ï¿½ ï¿½Î½ï¿½ï¿½Ï½ï¿½ ï¿½Úµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½É´Ï´ï¿½.
 	HINSTANCE hInstance = GetModuleHandle(NULL);
 
-	// 2. ´ëÈ­»óÀÚ »ý¼º
+	// 2. ï¿½ï¿½È­ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	INT_PTR ret = DialogBoxParam(hInstance, MAKEINTRESOURCE(IDD_DIALOG3), NULL, RoomDlgProc, reinterpret_cast<LPARAM>(lpParam));
-	// ´ÙÀÌ¾ó·Î±× »ý¼º ÀÚÃ¼¿¡ ½ÇÆÐÇÑ °æ¿ì ¸Þ¸ð¸® ´©¼ö ¹æÁö
+	// ï¿½ï¿½ï¿½Ì¾ï¿½Î±ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã¼ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½Þ¸ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	if (ret == -1 && lpParam != nullptr) {
 		delete reinterpret_cast<std::string*>(lpParam);
 	}
@@ -135,52 +182,52 @@ int main(int argc, char** argv) {
 	std::locale::global(std::locale(""));
 	std::wcout.imbue(std::locale());
 
-	//´ÙÀÌ¾ó·Î±× ½º·¹µå
+	//ï¿½ï¿½ï¿½Ì¾ï¿½Î±ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	if (!skipLobby) {
 		HANDLE hThread = CreateThread(NULL, 0, RunDialogThread, NULL, 0, NULL);
 		if (hThread) CloseHandle(hThread);
 	}
 
-	//GLFW ÃÊ±âÈ­
+	//GLFW ï¿½Ê±ï¿½È­
 	if (!glfwInit()) {
-		cerr << "GLFW ÃÊ±âÈ­ ½ÇÆÐ" << endl;
+		cerr << "GLFW ï¿½Ê±ï¿½È­ ï¿½ï¿½ï¿½ï¿½" << endl;
 		return -1;
 	}
 
-	//OpenGL ¹öÀü ¼³Á¤
+	//OpenGL ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-	//À©µµ¿ì »ý¼º
+	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	const char* windowTitle = skipLobby ? "OpenGL Window (No Lobby)" : "OpenGL Window";
 	GLFWwindow* window = glfwCreateWindow(screenSize.width, screenSize.height, windowTitle, nullptr, nullptr);
 	if (!window) {
-		cerr << "À©µµ¿ì »ý¼º ½ÇÆÐ" << endl;
+		cerr << "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½" << endl;
 		glfwTerminate();
 		return -1;
 	}
 
-	//ÄÁÅØ½ºÆ® ¼³Á¤
+	//ï¿½ï¿½ï¿½Ø½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½
 	glfwMakeContextCurrent(window);
 
-	//GLEW ÃÊ±âÈ­
-	glewExperimental = GL_TRUE;	//ÃÖ½Å ±â´É »ç¿ë
+	//GLEW ï¿½Ê±ï¿½È­
+	glewExperimental = GL_TRUE;	//ï¿½Ö½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
 	if (glewInit() != GLEW_OK) {
-		cerr << "GLEW ÃÊ±âÈ­ ½ÇÆÐ" << endl;
+		cerr << "GLEW ï¿½Ê±ï¿½È­ ï¿½ï¿½ï¿½ï¿½" << endl;
 		glfwTerminate();
 		return -1;
 	}
 
-	//Àº¸é Á¦°Å È°¼ºÈ­(Z-Buffer)
+	//ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ È°ï¿½ï¿½È­(Z-Buffer)
 	glEnable(GL_DEPTH_TEST);
 
-	//Back Face Culling È°¼ºÈ­
+	//Back Face Culling È°ï¿½ï¿½È­
 	glEnable(GL_CULL_FACE);
 	//glCullFace(GL_BACK);
 	//glFrontFace(GL_CW);
 
-	//////////////////////¼ÎÀÌ´õ ÃÊ±âÈ­/////////////////////
+	//////////////////////ï¿½ï¿½ï¿½Ì´ï¿½ ï¿½Ê±ï¿½È­/////////////////////
 
 	make_vertexShaders(vertexShaders, "Debug_vertex.glsl");
 	make_fragmentShaders(fragmentShaders, "Debug_fragment.glsl");
@@ -198,8 +245,13 @@ int main(int argc, char** argv) {
 	make_fragmentShaders(fragmentShaders, "LocalPosColor_fragment.glsl");
 	make_shaderProgram("LocalPosColor", shaders, vertexShaders["LocalPosColor_vertex.glsl"], fragmentShaders["LocalPosColor_fragment.glsl"]);
 
-	//////////////////Mesh, Material Ä³½Ã ÃÊ±âÈ­//////////////////
+	make_vertexShaders(vertexShaders, "UI_vertex.glsl");
+	make_fragmentShaders(fragmentShaders, "UI_fragment.glsl");
+	make_shaderProgram("UI", shaders, vertexShaders["UI_vertex.glsl"], fragmentShaders["UI_fragment.glsl"]);
 
+	//////////////////Mesh, Texture, Material, Font Ä³ï¿½ï¿½ ï¿½Ê±ï¿½È­//////////////////
+
+	//Mesh ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	meshChache["Cube"] = new Mesh("Default_Cube.obj");
 	meshChache["Pyramid"] = new Mesh("Default_Pyramid.obj");
 	meshChache["Sphere"] = new Mesh("Default_Sphere.obj");
@@ -211,6 +263,9 @@ int main(int argc, char** argv) {
 	meshChache["Bous"] = new Mesh("Bous.obj");
 	meshChache["Ball"] = new Mesh("Ball.obj");
 
+	//Texture ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+
+	//Material ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	Material* white = new Material(shaders["Standard"]);
 	white->SetVec4("tColor", vec4(1.0f, 1.0f, 1.0f, 1.0f));
 	Material* orange = new Material(shaders["Standard"]);
@@ -247,33 +302,36 @@ int main(int argc, char** argv) {
 	materialChache["Gold"] = gold;
 	materialChache["Gray"] = gray;
 
-	//////////////////»ç¿ëÀÚ Á¤ÀÇ ÃÊ±âÈ­////////////////////
+	//Font ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½Æ® ï¿½âº» Å©ï¿½ï¿½ï¿½ 48.0fï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½)
+	fontChache["PixeloidSans"] = new Font("pixeloid/PixeloidSans-Bold.ttf", 48.0f);
 
-	//¿ÜºÎ ÀÔ·Â ÄÝ¹é ÇÔ¼ö ¼³Á¤
+	//////////////////ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ê±ï¿½È­////////////////////
+
+	//ï¿½Üºï¿½ ï¿½Ô·ï¿½ ï¿½Ý¹ï¿½ ï¿½Ô¼ï¿½ ï¿½ï¿½ï¿½ï¿½
 	glfwSetKeyCallback(window, KeyCallback);
 	glfwSetMouseButtonCallback(window, MouseButtonCallback);
 	glfwSetCursorPosCallback(window, CursorPosCallback);
 
-	//À©µµ¿ì Å©±â º¯°æ ½Ã screenSize¸¦ µ¿±âÈ­ÇØ ÁÖ´Â ÄÝ¹é
+	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Å©ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ screenSizeï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½È­ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½Ý¹ï¿½
 	glfwSetFramebufferSizeCallback(window, [](GLFWwindow* window, int width, int height) {
 		screenSize.width = width;
 		screenSize.height = height;
 		});
 
-	//ÄÁÅØ½ºÆ® º¯¼ö »ý¼º, À©µµ¿ì °´Ã¼¿¡ ¿¬°á
+	//ï¿½ï¿½ï¿½Ø½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã¼ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	AppContext ctx;
 	glfwSetWindowUserPointer(window, &ctx);
-	ctx.bgColor = { 0.2f, 0.2f, 0.2f, 1.0f }; //¹è°æ»ö ¼³Á¤
+	ctx.bgColor = { 0.2f, 0.2f, 0.2f, 1.0f }; //ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 
 	ColliderManager colliderManager(ctx);
 
-	//½Ã°£ ÃÊ±âÈ­
+	//ï¿½Ã°ï¿½ ï¿½Ê±ï¿½È­
 	ctx.time = glfwGetTime();
 
-	// Àü¼ÛÇÒ ¿ÀºêÁ§Æ®µéÀÇ Player_Root
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ Player_Root
 	Transform* pBousRoot = nullptr;
 
-	/////////////////////////¾À ·Îµå/////////////////////////
+	/////////////////////////ï¿½ï¿½ ï¿½Îµï¿½/////////////////////////
 
 	Default_Scene defaultScene{screenSize};
 	defaultScene.LoadScene(ctx);
@@ -297,7 +355,7 @@ int main(int argc, char** argv) {
 				{ 0, pBous->id, initialBous.x, initialBous.y }, pBall->id,
 				oBous->GetComponent<Transform>(), oBall->GetComponent<Transform>());
 
-			// Àü¼ÛÇÒ ¿ÀºêÁ§Æ®µéÀÇ Player_Root ÀúÀå
+			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ Player_Root ï¿½ï¿½ï¿½ï¿½
 			pBousRoot = pBous->GetComponent<Transform>();
 
 			while (pBousRoot && pBousRoot->parent) {
@@ -315,23 +373,23 @@ int main(int argc, char** argv) {
 
 	
 
-	////////////////////////¸ÞÀÎ ·çÇÁ////////////////////////
+	////////////////////////ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½////////////////////////
 
 	while (!glfwWindowShouldClose(window)) {
-		//½Ã°£ °è»ê
+		//ï¿½Ã°ï¿½ ï¿½ï¿½ï¿½
 		double currentTime = glfwGetTime();
 		ctx.deltaTime = currentTime - ctx.time;
-		ctx.deltaTime = std::min(ctx.deltaTime, 0.05); //µ¨Å¸Å¸ÀÓ Á¦ÇÑ(³Ê¹« Å« °ª ¹æÁö)
+		ctx.deltaTime = std::min(ctx.deltaTime, 0.05); //ï¿½ï¿½Å¸Å¸ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½(ï¿½Ê¹ï¿½ Å« ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½)
 		ctx.time = currentTime;
 
-		//ÀÔ·Â Ã³¸®
+		//ï¿½Ô·ï¿½ Ã³ï¿½ï¿½
 		ctx.inputManager.Update();
 		InputProcess(window);
 
-		//ÀÌº¥Æ® Ã³¸®
+		//ï¿½Ìºï¿½Æ® Ã³ï¿½ï¿½
 		glfwPollEvents();
 
-		//Start Ã³¸®
+		//Start Ã³ï¿½ï¿½
 		for (auto& obj : ctx.Hierarchy) {
 			if (obj.get() == oBous || obj.get() == oBall) continue;
 			if (obj->isValid && !obj->isStarted) {
@@ -340,17 +398,17 @@ int main(int argc, char** argv) {
 			}
 		}
 
-		//Update Ã³¸®
+		//Update Ã³ï¿½ï¿½
 		for (auto& obj : ctx.Hierarchy) {
 			if (obj.get() == oBous || obj.get() == oBall) continue;
 			if (obj->isValid) obj->Update(ctx.deltaTime);
 		}
 
-		//Ãæµ¹ °¨Áö
+		//ï¿½æµ¹ ï¿½ï¿½ï¿½ï¿½
 		colliderManager.Update();
 
 
-		// UDP Àü¼Û Ã³¸®
+		// UDP ï¿½ï¿½ï¿½ï¿½ Ã³ï¿½ï¿½
 		if (skipLobby) {
 			const auto now = std::chrono::steady_clock::now();
 			if (now >= nextUdpSend) {
@@ -364,7 +422,7 @@ int main(int argc, char** argv) {
 			}
 		}
 
-		//Ãß°¡ÇÒ ¿ÀºêÁ§Æ®°¡ ÀÖ´Ù¸é Hierarchy¿¡ Ãß°¡
+		//ï¿½ß°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ö´Ù¸ï¿½ Hierarchyï¿½ï¿½ ï¿½ß°ï¿½
 		if (!ctx.pendingHierarchy.empty()) {
 			for (auto& newObj : ctx.pendingHierarchy) {
 				ctx.Hierarchy.push_back(move(newObj));
@@ -372,7 +430,7 @@ int main(int argc, char** argv) {
 			ctx.pendingHierarchy.clear();
 		}
 
-		//Ãß°¡ÇÒ Ãæµ¹ °¨Áö ÄÝ¸®ÀüÀÌ ÀÖ´Ù¸é CollisionObjects¿¡ Ãß°¡
+		//ï¿½ß°ï¿½ï¿½ï¿½ ï¿½æµ¹ ï¿½ï¿½ï¿½ï¿½ ï¿½Ý¸ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´Ù¸ï¿½ CollisionObjectsï¿½ï¿½ ï¿½ß°ï¿½
 		if (!ctx.pendingCollisionObjects.empty()) {
 			for (auto& newCol : ctx.pendingCollisionObjects) {
 				ctx.CollisionObjects.push_back(newCol);
@@ -380,7 +438,7 @@ int main(int argc, char** argv) {
 			ctx.pendingCollisionObjects.clear();
 		}
 
-		//Ãß°¡ÇÒ Ä«¸Þ¶ó°¡ ÀÖ´Ù¸é cameras¿¡ Ãß°¡
+		//ï¿½ß°ï¿½ï¿½ï¿½ Ä«ï¿½Þ¶ï¿½ ï¿½Ö´Ù¸ï¿½ camerasï¿½ï¿½ ï¿½ß°ï¿½
 		if (!ctx.pendingCameras.empty()) {
 			for (auto& newCam : ctx.pendingCameras) {
 				ctx.cameras.push_back(newCam);
@@ -388,10 +446,18 @@ int main(int argc, char** argv) {
 			ctx.pendingCameras.clear();
 		}
 
-		//Á¦°ÅÇÒ ¿ÀºêÁ§Æ®°¡ ÀÖ´Ù¸é Hierarchy¿¡¼­ Á¦°Å
+		//ï¿½ß°ï¿½ï¿½ï¿½ UI ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ö´Ù¸ï¿½ uiComponentsï¿½ï¿½ ï¿½ß°ï¿½
+		if (!ctx.pendingUIComponents.empty()) {
+			for (auto& newUI : ctx.pendingUIComponents) {
+				ctx.uiComponents.push_back(newUI);
+			}
+			ctx.pendingUIComponents.clear();
+		}
+
+		//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ö´Ù¸ï¿½ Hierarchyï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		if (!ctx.pendingDestroyObjects.empty()) {
 			for (auto& targetObj : ctx.pendingDestroyObjects) {
-				//CollisionObjects¿¡¼­µµ Á¦°Å
+				//CollisionObjectsï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 				auto& collist = ctx.CollisionObjects;
 				collist.erase(remove_if(collist.begin(), collist.end(),
 					[targetObj](Collider* col) {
@@ -399,7 +465,7 @@ int main(int argc, char** argv) {
 					}),
 					collist.end());
 
-				//cameras¿¡¼­µµ Á¦°Å
+				//camerasï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 				auto& camlist = ctx.cameras;
 				camlist.erase(remove_if(camlist.begin(), camlist.end(),
 					[targetObj](Camera* cam) {
@@ -407,14 +473,22 @@ int main(int argc, char** argv) {
 					}),
 					camlist.end());
 
-				//ºÎ¸ð ÀÚ½Ä °ü°è Á¤¸®
+				//UIComponentsï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+				auto& uilist = ctx.uiComponents;
+				uilist.erase(remove_if(uilist.begin(), uilist.end(),
+					[targetObj](UIComponent* ui) {
+						return ui->gameObject == targetObj;
+					}),
+					uilist.end());
+
+				//ï¿½Î¸ï¿½ ï¿½Ú½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 				Transform* targetTr = targetObj->GetComponent<Transform>();
 				if (targetTr && targetTr->parent != nullptr) {
 					auto& siblings = targetTr->parent->children;
 					siblings.erase(remove(siblings.begin(), siblings.end(), targetTr), siblings.end());
 				}
 
-				//Hierarchy¿¡¼­ Á¦°Å
+				//Hierarchyï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 				auto& hierarchy = ctx.Hierarchy;
 				hierarchy.erase(remove_if(hierarchy.begin(), hierarchy.end(),
 					[targetObj](const unique_ptr<Object>& obj) { return obj.get() == targetObj; }),
@@ -423,37 +497,62 @@ int main(int argc, char** argv) {
 			ctx.pendingDestroyObjects.clear();
 		}
 
-		//È­¸é ·»´õ¸µ
+		//È­ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 		{
 			std::lock_guard<std::mutex> lock(positionMutex);
 			DrawScene(window);
 		}
 	}
 
-	/////////////////////////·çÇÁ Á¾·á/////////////////////////
-	//¸®¼Ò½º ÇØÁ¦
+	/////////////////////////ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½/////////////////////////
+	//ï¿½ï¿½ï¿½Ò½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	if (skipLobby) StopUdpClient();
 	glfwDestroyWindow(window);
 	glfwTerminate();
 	return 0;
 }
 
-// ´ëÈ­»óÀÚ ÇÁ·Î½ÃÀú
+// ï¿½ï¿½È­ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Î½ï¿½ï¿½ï¿½
 INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	switch (uMsg) {
 	case WM_INITDIALOG:
-		hdlgWindow = hDlg; // ´ëÈ­»óÀÚ ÇÚµéÀ» Àü¿ª º¯¼ö¿¡ ÀúÀå
+		hdlgWindow = hDlg; // ï¿½ï¿½È­ï¿½ï¿½ï¿½ï¿½ ï¿½Úµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		return TRUE;
 	case WM_COMMAND:
 		switch (LOWORD(wParam)) {
-		// "»õ·Î°íÄ§" ¹öÆ° Å¬¸¯
+		// "ï¿½ï¿½ï¿½Î°ï¿½Ä§" ï¿½ï¿½Æ° Å¬ï¿½ï¿½
 		case IDC_BUTTON1:
-			// »õ·Î°íÄ§ ¿äÃ»
+			// ï¿½ï¿½ï¿½Î°ï¿½Ä§ ï¿½ï¿½Ã»
 			SendRefreshRequest(sock);
 			return TRUE;
 
-		// "¹æ ¸¸µé±â" ¹öÆ° Å¬¸¯
+		// "ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½" ï¿½ï¿½Æ° Å¬ï¿½ï¿½
+		case IDC_BUTTON2:
+		{
+			int selIndex = SendDlgItemMessageA(hDlg, IDC_LIST2, LB_GETCURSEL, 0, 0);
+			if (selIndex != LB_ERR && selIndex < (int)roomIdList.size()) {
+				char joinerName[32];
+				GetDlgItemTextA(hDlg, IDC_EDIT1, joinerName, sizeof(joinerName));
+				joinerName[sizeof(joinerName) - 1] = '\0'; // ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½ null-terminate
+
+				uint8_t selectedRoomId = roomIdList[selIndex];
+				cout << "ï¿½ï¿½ï¿½Ãµï¿½ ï¿½ï¿½ ID: " << (int)selectedRoomId << endl;
+				// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»
+				SendJoinRoomRequest(sock, joinerName, selectedRoomId);
+
+				// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì¾ï¿½Î±ï¿½ ï¿½ï¿½ï¿½ï¿½
+				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, (LPVOID)false, 0, NULL);
+				if (hThread) CloseHandle(hThread);
+				return TRUE;
+			}
+			else {
+				cout << "ï¿½ï¿½ï¿½Ãµï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½." << endl;
+			}
+			return TRUE;
+		}
+
+		// "ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½" ï¿½ï¿½Æ° Å¬ï¿½ï¿½
 		case IDC_BUTTON4:
 			HANDLE hThread = CreateThread(NULL, 0, RunRoomCreateDialogThread, NULL, 0, NULL);
 			return TRUE;
@@ -473,28 +572,28 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 		return TRUE;
 	case WM_COMMAND:
 		switch (LOWORD(wParam)) {
-			// ¹æ »ý¼º ¹öÆ°
+			// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Æ°
 			case(IDC_BUTTON1):
 			{
-				// ¹æ ÀÌ¸§°ú ºñ¹Ð¹øÈ£ °¡Á®¿À±â
+				// ï¿½ï¿½ ï¿½Ì¸ï¿½ï¿½ï¿½ ï¿½ï¿½Ð¹ï¿½È£ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 				char roomName[256];
 				char playerName[256];
 				GetDlgItemTextA(hDlg, IDC_EDIT1, roomName, sizeof(roomName));
 				GetDlgItemTextA(hDlg, IDC_EDIT2, playerName, sizeof(playerName));
-				// ¹æ »ý¼º ·ÎÁ÷ Ãß°¡ (¿¹: ¼­¹ö¿¡ ¹æ »ý¼º ¿äÃ»)
-				std::cout << "¹æ »ý¼º ¿äÃ»: ÀÌ¸§=" << roomName << ", ÇÃ·¹ÀÌ¾î ÀÌ¸§=" << playerName << std::endl;
+				// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ß°ï¿½ (ï¿½ï¿½: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»)
+				std::cout << "ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»: ï¿½Ì¸ï¿½=" << roomName << ", ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½Ì¸ï¿½=" << playerName << std::endl;
 				SendRoomInfo(sock, roomName, playerName);
-				// ´ëÈ­»óÀÚ ´Ý±â
+				// ï¿½ï¿½È­ï¿½ï¿½ï¿½ï¿½ ï¿½Ý±ï¿½
 				EndDialog(hDlg, 0);
 
 				std::string* pPlayerName = new std::string(playerName);
-				// ¹æ »ý¼º ÈÄ ¹æ ´ë±â½Ç ´ÙÀÌ¾ó·Î±× ½ÇÇà
-				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, pPlayerName, 0, NULL);
+				// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì¾ï¿½Î±ï¿½ ï¿½ï¿½ï¿½ï¿½
+				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, (LPVOID)true, 0, NULL);
 				if (hThread) CloseHandle(hThread);
 				return TRUE;
 			}
 
-			case(IDC_BUTTON2): // Ãë¼Ò ¹öÆ°
+			case(IDC_BUTTON2): // ï¿½ï¿½ï¿½ ï¿½ï¿½Æ°
 				EndDialog(hDlg, 0);
 				return TRUE;
 		}
@@ -511,25 +610,24 @@ INT_PTR CALLBACK RoomDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	switch (uMsg) {
 	case WM_INITDIALOG:
 	{
-		// lParam¿¡ Àü´ÞµÈ ÇÃ·¹ÀÌ¾î ÀÌ¸§À» ´ëÈ­»óÀÚ¿¡ Ç¥½Ã
-		std::string* pPlayerName = reinterpret_cast<std::string*>(lParam);
-		if (pPlayerName != nullptr) {
-			// playerNameÀÌ char ±â¹ÝÀÌ¹Ç·Î SetDlgItemTextA¸¦ »ç¿ëÇÏ¸é À¯´ÏÄÚµå ¼³Á¤°ú ¹«°üÇÏ°Ô ¹Ù·Î Àû¿ëµÊ
-			SetDlgItemTextA(hDlg, IDC_PLAYER1_NAME, pPlayerName->c_str());
-			delete pPlayerName; // »ç¿ë ¿Ï·á ÈÄ ¸Þ¸ð¸® ÇØÁ¦
-		}
-		SetDlgItemText(hDlg, IDOK, L"°ÔÀÓ ½ÃÀÛ");
+		hdlgRoomWindow = hDlg; // ï¿½ï¿½È­ï¿½ï¿½ï¿½ï¿½ ï¿½Úµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+
+		bool isHost = (bool)lParam;
+		currentRoomInfo.isHost = isHost;
+		SendConnectedRoomInfoRequest(sock);
+		if(isHost) SetDlgItemText(hDlg, IDOK, L"ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+		else SetDlgItemText(hDlg, IDOK, L"ï¿½Øºï¿½");
 		return TRUE;
 	}	
 	case WM_COMMAND:
 		switch (LOWORD(wParam)) {
-			//³ª°¡±â ¹öÆ°
+			//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Æ°
 			case(IDCANCEL):
-				cout << "¹æ ³ª°¡±â ¹öÆ° Å¬¸¯" << endl;
+				cout << "ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Æ° Å¬ï¿½ï¿½" << endl;
 				EndDialog(hDlg, 0);
 				return TRUE;
 			default:
-				cout << "´Ù¸¥ ID ¼ö½ÅµÊ: " << LOWORD(wParam) << endl;
+				cout << "ï¿½Ù¸ï¿½ ID ï¿½ï¿½ï¿½Åµï¿½: " << LOWORD(wParam) << endl;
 				break;
 		}
 		return FALSE;
@@ -563,12 +661,12 @@ void CursorPosCallback(GLFWwindow* window, double xpos, double ypos)
 	AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
 	if (!ctx) return;
 
-	//¸¶¿ì½º ÁÂÇ¥¸¦ OpenGL ÁÂÇ¥°è·Î º¯È¯
+	//ï¿½ï¿½ï¿½ì½º ï¿½ï¿½Ç¥ï¿½ï¿½ OpenGL ï¿½ï¿½Ç¥ï¿½ï¿½ï¿½ ï¿½ï¿½È¯
 	int width, height;
 	glfwGetWindowSize(window, &width, &height);
 
 	float glX = (xpos / width) * 2.0f - 1.0f;
-	float glY = 1.0f - (ypos / height) * 2.0f; //YÃà ¹ÝÀü
+	float glY = 1.0f - (ypos / height) * 2.0f; //Yï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	ctx->inputManager.SetMousePosition(glX, glY);
 }
 
@@ -588,13 +686,17 @@ void DrawScene(GLFWwindow* window)
 {
 	AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
 
-	//È°¼ºÈ­ µÇ¾î ÀÖ´Â Ä«¸Þ¶ó ÃßÃâ
+	//ï¿½ï¿½ï¿½ï¿½ ï¿½Ê±ï¿½È­
+	/*glClearColor(ctx->bgColor.r, ctx->bgColor.g, ctx->bgColor.b, ctx->bgColor.a);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);*/
+
+	//È°ï¿½ï¿½È­ ï¿½Ç¾ï¿½ ï¿½Ö´ï¿½ Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½ï¿½ï¿½
 	vector<Camera*> activeCameras;
 	for (Camera* cam : ctx->cameras) {
 		if (cam && cam->gameObject && cam->gameObject->isValid) activeCameras.push_back(cam);
 	}
 
-	//Ä«¸Þ¶ó°¡ ¾øÀ»¶§ ¹è°æ»öÀ¸·Î È­¸é ÃÊ±âÈ­ ÈÄ ¹öÆÛ ½º¿Ò
+	//Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ È­ï¿½ï¿½ ï¿½Ê±ï¿½È­ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	if (activeCameras.empty()) {
 		glClearColor(ctx->bgColor.r, ctx->bgColor.g, ctx->bgColor.b, ctx->bgColor.a);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -602,30 +704,12 @@ void DrawScene(GLFWwindow* window)
 		return;
 	}
 
-	//Ä«¸Þ¶ó ¿ì¼±¼øÀ§¿¡ µû¶ó Á¤·Ä
+	//Ä«ï¿½Þ¶ï¿½ ï¿½ì¼±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	stable_sort(activeCameras.begin(), activeCameras.end(), [](Camera* a, Camera* b) {
 		return a->priority < b->priority;
-	});
-
-	//·»´õ¸µ Å¥ »ý¼º
-	vector<Object*> renderQueue;
-	renderQueue.reserve(ctx->Hierarchy.size());
-	for (auto& obj : ctx->Hierarchy) {
-		renderQueue.push_back(obj.get());
-	}
-
-	//·»´õ¸µ Å¥ Á¤·Ä (Z°ª ±âÁØ. Z°ªÀÌ Å¬ ¼ö·Ï ³ªÁß¿¡ ·»´õ¸µ)
-	stable_sort(renderQueue.begin(), renderQueue.end(),
-		[](Object* a, Object* b) {
-			Transform* trA = a->GetComponent<Transform>();
-			Transform* trB = b->GetComponent<Transform>();
-			if (trA && trB) {
-				return trA->worldPosition.z < trB->worldPosition.z;
-			}
-			return false;
 		});
 
-	//°¢ Ä«¸Þ¶ó ½ÃÁ¡º° ·»´õ¸µ
+	//ï¿½ï¿½ Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	for (Camera* cam : activeCameras) {
 		int vpX = static_cast<GLint>(cam->viewportRect.x * screenSize.width);
 		int vpY = static_cast<GLint>(cam->viewportRect.y * screenSize.height);
@@ -653,12 +737,34 @@ void DrawScene(GLFWwindow* window)
 
 		glDisable(GL_SCISSOR_TEST);
 
-		// ÇöÀç ±×¸®·Á´Â Ä«¸Þ¶ó °´Ã¼¸¦ Àü´ÞÇÏ¿© ·»´õ¸µ
-		for (auto& obj : renderQueue) {
-			obj->Render(cam);
+		// ï¿½ï¿½ï¿½ï¿½ ï¿½×¸ï¿½ï¿½ï¿½ï¿½ï¿½ Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½Ã¼ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+		for (auto& obj : ctx->Hierarchy) {
+			if (obj->isValid) obj->Render(cam);
 		}
 	}
 
-	//¹öÆÛ ½º¿Ò
+	// 3D Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½Ö»ï¿½ï¿½ 2D UI ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	glViewport(0, 0, screenSize.width, screenSize.height);
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_CULL_FACE);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+	mat4 uiProj = ortho(0.0f, static_cast<float>(screenSize.width), 0.0f, static_cast<float>(screenSize.height));
+
+	stable_sort(ctx->uiComponents.begin(), ctx->uiComponents.end(),
+		[](UIComponent* a, UIComponent* b) { return a->layer < b->layer; });
+
+	for (UIComponent* ui : ctx->uiComponents) {
+		if (ui && ui->gameObject && ui->gameObject->isValid) {
+			ui->RenderUI(uiProj);
+		}
+	}
+
+	glDisable(GL_BLEND);
+	glEnable(GL_CULL_FACE);
+	glEnable(GL_DEPTH_TEST);
+
+	//ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	glfwSwapBuffers(window);
 }

@@ -1,4 +1,8 @@
 ﻿#include "Room.h"
+#include <map>
+
+extern CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
+extern int roomIdCounter;
 
 // 이벤트 검사 · 반영 (Room.cpp 안에서만 사용) -----------------------------------------
 namespace {
@@ -54,6 +58,10 @@ Room::Room(Session* host)
     InitializeCriticalSection(&cs);
     hStop = CreateEvent(nullptr, TRUE, FALSE, nullptr);     // 수동 리셋: 한 번 켜면 계속 켜짐
     sessions[0] = host;
+
+    EnterCriticalSection(&csRoomIdCounter);
+	roomId = roomIdCounter++; // 고유한 roomId 할당
+    LeaveCriticalSection(&csRoomIdCounter);
 }
 
 Room::~Room()
@@ -67,6 +75,12 @@ Room::~Room()
     }
     if (hStop) CloseHandle(hStop);
     DeleteCriticalSection(&cs);
+}
+
+// 쓰기 전용 ------------------------------------------------------------------------
+void Room::SetIsReady(int idx, bool state)
+{
+    isReady[idx] = state;
 }
 
 // 읽기 전용 ------------------------------------------------------------------------
@@ -117,7 +131,17 @@ char* Room::GetRoomName() const
 char* Room::GetPlayerName(int idx) const
 {
 	if (idx < 0 || idx > 1) return nullptr;
-	return (char*)playerName[idx];
+	return sessions[idx] ? sessions[idx]->GetPlayerName() : nullptr;
+}
+
+uint8_t Room::GetId() const
+{
+	return roomId;
+}
+
+bool Room::GetIsReady(int idx) const
+{
+    return isReady[idx];
 }
 
 // 동작 -----------------------------------------------------------------------------
@@ -201,23 +225,48 @@ void Room::TimerLoop()
             TimeSyncPacket pkt = MakeTimeSync(remain);
             a->Send(pkt);
             b->Send(pkt);
-            printf("[타이머] 남은 시간 %u초 → 두 클라이언트에 전송\n", remain);
+            printf("[타이머] 남은 시간 %u초 -> 두 클라이언트에 전송\n", remain);
         }
     }
-    printf("[타이머] 시간 종료 → %ums 동안 제한시간 안의 이벤트만 받음\n", GRACE_MS);
+    printf("[타이머] 시간 종료 -> %ums 동안 제한시간 안의 이벤트만 받음\n", GRACE_MS);
 
-    if (!WaitUntil(startTick + TIME_LIMIT_SEC * 1000ULL + GRACE_MS)) return;
+    if (!WaitUntil(startTick + TIME_LIMIT_SEC * 1000ULL + GRACE_MS)) {
+        printf("[타이머] 게임이 끝나서 타이머 종료\n");
+        return;
+    }
+    printf("[타이머] 유예 끝\n");
+    EndGame(REASON_TIME_OVER);          // 이미 다른 이유로 끝났으면 EndGame 안에서 아무것도 안 함
+}
 
+// 게임 종료 ------------------------------------------------------------------------
+// 확인과 변경을 같은 잠금 안에서 → 시간 종료와 모두 클리어가 겹쳐도 결과는 한 번만 나감
+void Room::EndGame(EndReason reason)
+{
     EnterCriticalSection(&cs);
-    bool ended = (state == RoomState::TimeUp);
-    if (ended) state = RoomState::Ended;
+    bool ok = (state == RoomState::Playing || state == RoomState::TimeUp);
+    if (ok) state = RoomState::Ended;
+    Session* a  = sessions[0];
+    Session* b  = sessions[1];
     uint32_t s0 = states[0].score, s1 = states[1].score;
-    int id0 = sessions[0]->GetId(), id1 = sessions[1]->GetId();
     LeaveCriticalSection(&cs);
 
-    if (ended)
-        printf("[타이머] 유예 끝 → 게임 종료. 세션 %d %u점 : 세션 %d %u점 (승패 판정 · 결과 전송은 11/26 EndGame)\n",
-            id0, s0, id1, s1);
+    if (!ok) return;                    // 이미 끝남 (상대 이탈, 다른 종료 이유)
+
+    SetEvent(hStop);                    // 모두 클리어로 끝나면 타이머를 바로 깨워서 종료 (시간 종료면 이미 끝나는 중이라 영향 없음)
+
+    // 점수만 비교 (Level_Design: 점수가 높은 쪽 승리, 같으면 무승부)
+    GameResult r0, r1;
+    if      (s0 > s1) { r0 = RESULT_WIN;  r1 = RESULT_LOSE; }
+    else if (s0 < s1) { r0 = RESULT_LOSE; r1 = RESULT_WIN;  }
+    else              { r0 = RESULT_DRAW; r1 = RESULT_DRAW; }
+
+    a->Send(MakeGameEnd(r0, reason, s0, s1));   // 받는 사람 기준: 내 점수, 상대 점수
+    b->Send(MakeGameEnd(r1, reason, s1, s0));
+
+    static const char* RESULT_TEXT[] = { "패배", "승리", "무승부" };
+    static const char* REASON_TEXT[] = { "시간 종료", "모두 클리어", "상대 이탈" };
+    printf("[결과] %s: 세션 %d %s (%u점) : 세션 %d %s (%u점)\n", REASON_TEXT[reason],
+        a->GetId(), RESULT_TEXT[r0], s0, b->GetId(), RESULT_TEXT[r1], s1);
 }
 
 void Room::OnGameEvent(Session* from, GameEventPacket pkt)
@@ -268,10 +317,12 @@ void Room::OnGameEvent(Session* from, GameEventPacket pkt)
         after.cleared ? " (클리어)" : "", after.finished ? " (모든 스테이지 완료)" : "");
     if (justFinished)
         printf("[상태] 세션 %d 모든 스테이지 클리어%s\n", from->GetId(),
-            bothFinished ? " → 두 사람 모두 완료 (종료 판정은 11/26 일정)" : "");
+            bothFinished ? " → 두 사람 모두 완료, 게임 종료" : " → 상대가 끝내거나 시간이 끝날 때까지 대기");
 
     pkt.type = SC_OPP_EVENT;       // 본문은 그대로, type만 바꿈
-    opp->Send(pkt);
+    opp->Send(pkt);                // 마지막 클리어 이벤트를 먼저 중계한 뒤 결과 전송
+
+    if (bothFinished && justFinished) EndGame(REASON_ALL_CLEAR);
 }
 
 void Room::OnLeave(Session* s)
@@ -305,16 +356,42 @@ void Room::OnLeave(Session* s)
 }
 
 ////////////////////패킷용 함수//////////////////////////
+// 접속중인 방 정보 송신(코드는 Room.cpp에 있음)
+bool SendConnectedRoomInfo(SOCKET sock, Room* room)
+{
+    ConnectedRoomInfo p{};
+    p.size = sizeof(ConnectedRoomInfo);
+    p.type = SC_CONNECTED_ROOM_INFO;
+
+    p.roomId = room->GetId();
+    strncpy_s(p.hostName, room->GetPlayerName(0), sizeof(p.hostName) - 1);
+    p.hostName[sizeof(p.hostName) - 1] = '\0';
+
+    if (room->GetSession(1) != nullptr) {
+        strncpy_s(p.guestName, room->GetPlayerName(1), sizeof(p.guestName) - 1);
+        p.guestName[sizeof(p.guestName) - 1] = '\0';
+        p.guestReady = room->GetIsReady(1);
+    }
+    else {
+        strncpy_s(p.guestName, "Player2_Name", sizeof(p.guestName) - 1);
+        p.guestName[sizeof(p.guestName) - 1] = '\0';
+        p.guestReady = false;
+    }
+
+    return SendTyped(sock, p);
+}
+
 //방 정보 송신
-bool SendRoomList(SOCKET sock, std::vector<Room*> rooms)
+bool SendRoomList(SOCKET sock, std::map<uint8_t, Room*> id2rooms)
 {
     RoomListPacket p{};
     p.size = sizeof(RoomListPacket);
     p.type = SC_ROOM_LIST;
-    p.roomCount = static_cast<uint8_t>(rooms.size());
-    for (int i = 0; i < p.roomCount; ++i) {
-        strncpy_s(p.roomName[i], rooms[i]->GetRoomName(), sizeof(p.roomName[i]) - 1);
-        p.roomName[i][sizeof(p.roomName[i]) - 1] = '\0';
+    p.roomCount = static_cast<uint8_t>(id2rooms.size());
+    for (const auto& pair : id2rooms) {
+		p.roomID[pair.first] = pair.first;
+        strncpy_s(p.roomName[pair.first], pair.second->GetRoomName(), sizeof(p.roomName[pair.first]) - 1);
+        p.roomName[pair.first][sizeof(p.roomName[pair.first]) - 1] = '\0';
     }
 
     return SendTyped(sock, p);
