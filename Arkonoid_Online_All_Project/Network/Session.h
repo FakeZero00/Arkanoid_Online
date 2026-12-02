@@ -26,7 +26,7 @@ public:
     void SetId(int i) { id = i; }
     void SetPlayerName(const std::string& n)
     { 
-        strncpy(playerName, n.c_str(), sizeof(playerName) - 1);
+        strncpy_s(playerName, sizeof(playerName), n.c_str(), sizeof(playerName) - 1);
         playerName[sizeof(playerName) - 1] = '\0'; 
     }
 

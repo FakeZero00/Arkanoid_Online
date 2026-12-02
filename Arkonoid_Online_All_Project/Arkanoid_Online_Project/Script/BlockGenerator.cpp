@@ -2,7 +2,7 @@
 #include "Object.h"
 
 #include "BlockBehavior.h"
-#include "GameNet.h"
+//#include "GameNet.h"
 
 extern map<string, Mesh*> meshChache;
 extern map<string, Material*> materialChache;
@@ -32,18 +32,18 @@ void BlockGenerator::Start() {
 void BlockGenerator::Update(float deltaTime) {
 	if (isLocal) return;	// 큐는 상대 판 하나만 꺼냄 (내 판이 꺼내면 이벤트를 잃음)
 
-	GameNet::OppEvent e;
-	while (GameNet::PopOppEvent(e)) {
-		constexpr uint8_t BLOCK_BROKEN_EVENT = 1;	// Protocol.h EventType::BLOCK_BROKEN (winsock 충돌 때문에 include 안 함)
-		if (e.event != BLOCK_BROKEN_EVENT) continue;	// 우선 블록 파괴만 반영. 나머지는 이후 추가
+	//GameNet::OppEvent e;
+	//while (GameNet::PopOppEvent(e)) {
+	//	constexpr uint8_t BLOCK_BROKEN_EVENT = 1;	// Protocol.h EventType::BLOCK_BROKEN (winsock 충돌 때문에 include 안 함)
+	//	if (e.event != BLOCK_BROKEN_EVENT) continue;	// 우선 블록 파괴만 반영. 나머지는 이후 추가
 
-		if (e.arg16 >= MAX_BLOCKS || blocks[e.arg16] == nullptr) {
-			cout << "[상대 판] 없는 블록 번호 " << e.arg16 << " → 무시" << endl;
-			continue;
-		}
-		blocks[e.arg16]->Destroy();
-		blocks[e.arg16] = nullptr;
-	}
+	//	if (e.arg16 >= MAX_BLOCKS || blocks[e.arg16] == nullptr) {
+	//		cout << "[상대 판] 없는 블록 번호 " << e.arg16 << " → 무시" << endl;
+	//		continue;
+	//	}
+	//	blocks[e.arg16]->Destroy();
+	//	blocks[e.arg16] = nullptr;
+	//}
 }
 
 Component* BlockGenerator::CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects) {

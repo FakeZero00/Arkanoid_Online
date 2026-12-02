@@ -62,10 +62,10 @@
     <ClInclude Include="Script\BlockBehavior.h" />
     <ClInclude Include="Script\BousController.h" />
     <ClInclude Include="Script\GameManager.h" />
+    <ClInclude Include="Script\NetworkManager.h" />
     <ClInclude Include="Script\SceneCamera.h" />
     <ClInclude Include="Script\BlockGenerator.h" />
     <ClInclude Include="Utility\ColliderManager.h" />
-    <ClInclude Include="Utility\GameNet.h" />
     <ClInclude Include="Utility\InputManager.h" />
     <ClInclude Include="Utility\ObjImporter.h" />
     <ClInclude Include="Utility\SceneLoader.h" />
@@ -101,10 +101,10 @@
     <ClCompile Include="Script\BlockBehavior.cpp" />
     <ClCompile Include="Script\BousController.cpp" />
     <ClCompile Include="Script\GameManager.cpp" />
+    <ClCompile Include="Script\NetworkManager.cpp" />
     <ClCompile Include="Script\SceneCamera.cpp" />
     <ClCompile Include="Script\BlockGenerator.cpp" />
     <ClCompile Include="Utility\ColliderManager.cpp" />
-    <ClCompile Include="Utility\GameNet.cpp" />
     <ClCompile Include="Utility\ObjImporter.cpp" />
     <ClCompile Include="Utility\SceneLoader.cpp" />
     <ClCompile Include="Utility\ShaderManager.cpp" />
@@ -240,7 +240,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;_HAS_STD_BYTE=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>

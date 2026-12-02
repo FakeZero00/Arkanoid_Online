@@ -10,7 +10,7 @@ constexpr uint16_t TIME_LIMIT_SEC = 60;
 constexpr uint16_t COUNTDOWN_MS = 3000;
 constexpr uint8_t  MAX_STAGE = 3;
 constexpr uint16_t BLOCK_COUNT = 66;    // 스테이지 1 기준 (6줄 x 11칸). 블록 번호 방식이 정해지면 수정
-constexpr uint16_t SYNC_INTERVAL_SEC = 5;     // 남은 시간 알림(SC_TIME_SYNC) 간격
+constexpr uint16_t SYNC_INTERVAL_SEC = 1;     // 남은 시간 알림(SC_TIME_SYNC) 간격
 constexpr uint16_t GRACE_MS = 1000;           // 시간 종료 후 늦게 도착한 이벤트를 받아주는 유예 시간
 
 inline constexpr const char* EVENT_NAME[EVENT_COUNT] = {

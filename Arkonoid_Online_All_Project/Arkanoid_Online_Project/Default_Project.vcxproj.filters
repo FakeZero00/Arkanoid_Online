@@ -129,9 +129,6 @@
     <ClInclude Include="Utility\SceneLoader.h">
       <Filter>Utility\Header</Filter>
     </ClInclude>
-    <ClInclude Include="Utility\GameNet.h">
-      <Filter>Utility\Header</Filter>
-    </ClInclude>
     <ClInclude Include="Data_Structure\json.hpp">
       <Filter>Data_Structure\Header</Filter>
     </ClInclude>
@@ -222,6 +219,9 @@
     <ClInclude Include="Script\GameManager.h">
       <Filter>Script</Filter>
     </ClInclude>
+    <ClInclude Include="Script\NetworkManager.h">
+      <Filter>Script</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Component\MeshRenderer3D.cpp">
@@ -270,9 +270,6 @@
       <Filter>Utility\Source</Filter>
     </ClCompile>
     <ClCompile Include="Utility\SceneLoader.cpp">
-      <Filter>Utility\Source</Filter>
-    </ClCompile>
-    <ClCompile Include="Utility\GameNet.cpp">
       <Filter>Utility\Source</Filter>
     </ClCompile>
     <ClCompile Include="Component\MeshSpline.cpp">
@@ -324,6 +321,9 @@
       <Filter>Data_Structure\Source</Filter>
     </ClCompile>
     <ClCompile Include="Script\GameManager.cpp">
+      <Filter>Script</Filter>
+    </ClCompile>
+    <ClCompile Include="Script\NetworkManager.cpp">
       <Filter>Script</Filter>
     </ClCompile>
   </ItemGroup>

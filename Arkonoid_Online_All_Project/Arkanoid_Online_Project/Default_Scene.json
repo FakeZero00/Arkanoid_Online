@@ -49,6 +49,42 @@
     },
 	{
 	  "isValid": true,
+      "name": "Network_Manager",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "NetworkManager",
+          "properties": {
+            "gameManager": "Game_Manager"
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Game_Manager",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "GameManager",
+          "properties": {
+            "timerObj": "Timer_Text"
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
       "name": "Static_Text",
       "parent": "",
       "transform": {

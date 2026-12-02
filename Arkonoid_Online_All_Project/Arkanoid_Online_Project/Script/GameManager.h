@@ -14,6 +14,8 @@ public:
 	void Start() override;
 	void Update(float deltaTime) override;
 
+	void SetCurrentTime(int time);
+
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
 };
 

@@ -5,6 +5,7 @@
 #include <tchar.h>
 #include <locale>
 #include <unordered_map>
+#include <array>
 //#include "GameNet.h"
 using namespace std;
 
@@ -74,6 +75,8 @@ RoomInfo currentRoomInfo; // 현재 접속 중인 방 정보
 ///////////////////////////////////////
 
 DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
+	AppContext* ctx = (AppContext*)lpParam;
+
 	char buf[MAX_PACKET_SIZE];
 	int n;
 
@@ -115,6 +118,13 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_READY, currentRoomInfo.guestReady ? "Ready" : "Not Ready");
 			}
 		}
+
+		else {
+			array<char, MAX_PACKET_SIZE> arrayBuf;
+			std::copy(std::begin(buf), std::end(buf), arrayBuf.begin());
+			ctx->recvBuffer.push_back(arrayBuf);
+			ctx->bufSize.push_back(n);
+		}
 	}
 
 	return 0;
@@ -149,7 +159,7 @@ DWORD WINAPI RunDialogThread(LPVOID lpParam) {
 	cout << "서버에 연결 완료." << endl;
 
 	// 대화상자 생성
-	hRecvThread = CreateThread(NULL, 0, RunReceiveRoomTCPThread, NULL, 0, NULL);
+	hRecvThread = CreateThread(NULL, 0, RunReceiveRoomTCPThread, lpParam, 0, NULL);
 	dlgWindow = DialogBox(hInstance, MAKEINTRESOURCE(IDD_DIALOG1), NULL, DlgProc);
 	return 0;
 }
@@ -179,9 +189,6 @@ DWORD WINAPI RunRoomDialogThread(LPVOID lpParam) {
 int main(int argc, char** argv) {
 	std::locale::global(std::locale(""));
 	std::wcout.imbue(std::locale());
-
-	//다이얼로그 스레드
-	HANDLE hThread = CreateThread(NULL, 0, RunDialogThread, NULL, 0, NULL);
 
 	//GLFW 초기화
 	if (!glfwInit()) {
@@ -321,6 +328,9 @@ int main(int argc, char** argv) {
 
 	//시간 초기화
 	ctx.time = glfwGetTime();
+
+	//다이얼로그 스레드
+	HANDLE hThread = CreateThread(NULL, 0, RunDialogThread, &ctx, 0, NULL);
 
 	/////////////////////////씬 로드/////////////////////////
 

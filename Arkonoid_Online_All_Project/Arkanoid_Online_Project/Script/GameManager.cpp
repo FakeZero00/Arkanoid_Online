@@ -1,6 +1,5 @@
 #include "GameManager.h"
 #include "AllNetworkLib.h"
-//#include "GameNet.h"
 
 extern SOCKET sock;
 
@@ -11,8 +10,11 @@ void GameManager::Start() {
 }
 
 void GameManager::Update(float deltaTime) {
-	//currentTime = GameNet::GetTimeMs() / 1000;
-	//timerText->SetText(to_string(currentTime));
+	timerText->SetText(to_string(currentTime));
+}
+
+void GameManager::SetCurrentTime(int time) {
+	currentTime = time;
 }
 
 Component* GameManager::CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects) {
