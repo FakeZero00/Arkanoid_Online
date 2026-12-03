@@ -29,7 +29,8 @@ enum LobbyType : uint16_t {
 	SC_ROOM_LIST,                           // 서버 → 클라이언트 : 방 목록 (RoomListPacket)
 	CS_JOIN_REQUEST,                        // 클라이언트 → 서버 : 방 참가 요청 (RoomInfoPacket)
 	CS_CONNECTED_ROOM_INFO_REQUEST,         // 클라이언트 → 서버 : 접속중인 방 정보 요청
-    SC_CONNECTED_ROOM_INFO                 // 서버 → 클라이언트 : 접속중인 방 정보 전송
+    SC_CONNECTED_ROOM_INFO,                 // 서버 → 클라이언트 : 접속중인 방 정보 전송
+	CS_GAME_START_REQUEST 				    // 클라이언트 → 서버 : 게임 시작 요청 
 };
 
 enum InGameTcpType : uint16_t {
@@ -351,6 +352,16 @@ inline bool SendConnectedRoomInfoRequest(SOCKET sock)
 	RequestPacket p{};
 	p.size = sizeof(RequestPacket);
 	p.type = CS_CONNECTED_ROOM_INFO_REQUEST;
+
+	return SendTyped(sock, p);
+}
+
+// 게임 시작 요청
+inline bool SendGameStartRequest(SOCKET sock)
+{
+	RequestPacket p{};
+	p.size = sizeof(RequestPacket);
+	p.type = CS_GAME_START_REQUEST;
 
 	return SendTyped(sock, p);
 }

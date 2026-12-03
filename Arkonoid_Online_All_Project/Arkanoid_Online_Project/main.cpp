@@ -7,6 +7,8 @@
 #include <locale>
 #include <cstring>
 #include <unordered_map>
+#include <array>
+//#include "GameNet.h"
 using namespace std;
 
 #define SERVERIP	"127.0.0.1"
@@ -75,6 +77,8 @@ RoomInfo currentRoomInfo; // ���� ���� ���� �� ��
 ///////////////////////////////////////
 
 DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
+	AppContext* ctx = (AppContext*)lpParam;
+
 	char buf[MAX_PACKET_SIZE];
 	int n;
 
@@ -116,6 +120,13 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_READY, currentRoomInfo.guestReady ? "Ready" : "Not Ready");
 			}
 		}
+
+		else {
+			array<char, MAX_PACKET_SIZE> arrayBuf;
+			std::copy(std::begin(buf), std::end(buf), arrayBuf.begin());
+			ctx->recvBuffer.push_back(arrayBuf);
+			ctx->bufSize.push_back(n);
+		}
 	}
 
 	return 0;
@@ -149,8 +160,9 @@ DWORD WINAPI RunDialogThread(LPVOID lpParam) {
 	if (retval == SOCKET_ERROR) err_quit("connect()");
 	cout << "������ ���� �Ϸ�." << endl;
 
+
 	// ��ȭ���� ����
-	hRecvThread = CreateThread(NULL, 0, RunReceiveRoomTCPThread, NULL, 0, NULL);
+	hRecvThread = CreateThread(NULL, 0, RunReceiveRoomTCPThread, lpParam, 0, NULL);
 	dlgWindow = DialogBox(hInstance, MAKEINTRESOURCE(IDD_DIALOG1), NULL, DlgProc);
 	return 0;
 }
@@ -328,10 +340,16 @@ int main(int argc, char** argv) {
 	//�ð� �ʱ�ȭ
 	ctx.time = glfwGetTime();
 
+
 	// ������ ������Ʈ���� Player_Root
 	Transform* pBousRoot = nullptr;
 
 	/////////////////////////�� �ε�/////////////////////////
+	//���̾�α� ������
+	HANDLE hThread = CreateThread(NULL, 0, RunDialogThread, &ctx, 0, NULL);
+
+	/////////////////////////�� �ε�/////////////////////////
+
 
 	Default_Scene defaultScene{screenSize};
 	defaultScene.LoadScene(ctx);
@@ -621,8 +639,20 @@ INT_PTR CALLBACK RoomDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	}	
 	case WM_COMMAND:
 		switch (LOWORD(wParam)) {
+
+			case IDOK:
+				if (currentRoomInfo.isHost) {
+					// ȣ��Ʈ�� ��� ���� ���� ��û
+					SendGameStartRequest(sock);
+					cout << "���� ���� ��û ����" << endl;
+				}
+				else {
+					// �Խ�Ʈ�� ��� �غ� ���� ���
+				}
+			return TRUE;
+
 			//������ ��ư
-			case(IDCANCEL):
+			case IDCANCEL:
 				cout << "�� ������ ��ư Ŭ��" << endl;
 				EndDialog(hDlg, 0);
 				return TRUE;

@@ -37,15 +37,6 @@
         "scale": [ 1.0, 1.0, 1.0 ]
       },
       "components": [
-		{
-          "type": "MeshRenderer3D",
-          "properties": {
-            "mesh": "SpotLight",
-            "materials":[
-				"Green"
-			]
-          }
-        },
         {
           "type": "Light",
           "properties": {
@@ -58,7 +49,43 @@
     },
 	{
 	  "isValid": true,
-      "name": "MainTitle_Text",
+      "name": "Network_Manager",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "NetworkManager",
+          "properties": {
+            "gameManager": "Game_Manager"
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Game_Manager",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "GameManager",
+          "properties": {
+            "timerObj": "Timer_Text"
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Static_Text",
       "parent": "",
       "transform": {
         "position": [ 0.0, 0.0, 0.0 ],
@@ -74,6 +101,42 @@
 			"fontSize": 70.0,
 			"alignment": "Center",
 			"position": [ 800.0, 820.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        },
+		{
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "TIMER",
+			"fontSize": 40.0,
+			"alignment": "Center",
+			"position": [ 800.0, 750.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Timer_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "60",
+			"fontSize": 40.0,
+			"alignment": "Center",
+			"position": [ 800.0, 700.0 ],
 			"color": [ 1.0, 1.0, 1.0, 1.0 ],
 			"layer": 0
           }

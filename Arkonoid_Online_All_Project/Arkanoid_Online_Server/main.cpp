@@ -165,6 +165,19 @@ DWORD WINAPI SessionThread(LPVOID arg)
 			}
 			else printf("[ï¿½ï¿½ï¿½ï¿½ %d] JoinRoomRequestPacket Å©ï¿½â°¡ ï¿½Ù¸ï¿½ (%dï¿½ï¿½ï¿½ï¿½Æ®) ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½\n", s->GetId(), n);
 		}
+
+		//°ÔÀÓ ½ÃÀÛ ¿äÃ» Ã³¸®
+		else if (type == CS_GAME_START_REQUEST) {
+			Room* room = session2rooms[s];
+			if (room) {
+				if (room->GetSession(0) == s) {
+					room->StartGame();
+					printf("[¼¼¼Ç %d] °ÔÀÓ ½ÃÀÛ ¿äÃ»: roomId=%u\n", s->GetId(), room->GetId());
+				}
+				else printf("[¼¼¼Ç %d] °ÔÀÓ ½ÃÀÛ ¿äÃ» ½ÇÆÐ: ¹æÀå¸¸ °ÔÀÓ ½ÃÀÛ °¡´É\n", s->GetId());
+			}
+			else printf("[¼¼¼Ç %d] °ÔÀÓ ½ÃÀÛ ¿äÃ» ½ÇÆÐ: ¹æÀÌ ¾øÀ½\n", s->GetId());
+		}
 		
 		/*Room* room = GetRoom(s);
 		if (!room) {
