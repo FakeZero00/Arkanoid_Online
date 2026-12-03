@@ -356,7 +356,7 @@ int main() {
 
 	Object* oBous = nullptr;
 	Object* oBall = nullptr;
-	bool udpStarted = false;
+	udpStarted = false;
 	auto nextUdpSend = std::chrono::steady_clock::now();
 
 

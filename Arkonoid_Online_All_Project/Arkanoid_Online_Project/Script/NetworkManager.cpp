@@ -38,13 +38,7 @@ void NetworkManager::Update(float deltaTime) {
 		bufSizeCopy.pop_front();
 
 		uint16_t type = PeekType(buf);
-		if (type == SC_GAME_START) {
-			GameStartPacket pkt;
-			if (ReadTyped(buf, n, pkt)) {
-				ctx->udpStartRequested = true;
-			}
-			continue;
-		}
+		
 
 		// 게임 시작: 송신에 쓰는 상태 초기화 (countdownMs 뒤가 timeMs = 0)
 		if (type == SC_GAME_START) {
@@ -54,6 +48,10 @@ void NetworkManager::Update(float deltaTime) {
 				g_ended = false;
 				g_startTick = GetTickCount64() + pkt.countdownMs;
 				cout << "[NetworkManager] 게임 시작: 제한 " << pkt.timeLimitSec << "초, " << pkt.countdownMs << "ms 후 시작" << endl;
+			
+				
+				// udp 통신 시작
+				ctx->udpStartRequested = true;
 			}
 		}
 
@@ -64,6 +62,10 @@ void NetworkManager::Update(float deltaTime) {
 				g_ended = true;
 				cout << "[NetworkManager] 게임 종료: 결과 " << (int)pkt.result << ", 사유 " << (int)pkt.reason
 					<< ", 내 점수 " << pkt.myScore << " : 상대 " << pkt.oppScore << endl;
+
+				// udp 통신 종료
+				StopUdpClient();
+				udpStarted = false;
 			}
 		}
 

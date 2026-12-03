@@ -6,6 +6,8 @@
 
 #include "GameManager.h"
 
+#include "UdpClient.h"
+
 // 블록 점수 (임시값. 팀에서 점수 규칙이 정해지면 수정)
 constexpr int BLOCK_SCORE_NORMAL = 100;
 constexpr int BLOCK_SCORE_SILVER = 200;     // 2번 맞아야 깨지는 블록
