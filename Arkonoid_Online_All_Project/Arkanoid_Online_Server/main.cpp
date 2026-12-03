@@ -1,4 +1,4 @@
-#include "AllNetworkLib.h"
+﻿#include "AllNetworkLib.h"
 #include "UdpRelay.h"
 #include <iostream>
 #include <map>
@@ -12,25 +12,25 @@ std::map<Session*, Room*> session2rooms;
 std::map<char*, Room*> name2rooms;
 std::map<uint8_t, Room*> id2rooms;
 
-CRITICAL_SECTION csRoomIdCounter; // roomIdCounter�� ��ȣ�ϴ� ���� ũ��Ƽ�� ����
+CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
 int roomIdCounter = 0;
 
 DWORD WINAPI SessionThread(LPVOID arg);
 
 int main() {
-	//ī���� �Ӱ� ���� �ʱ�ȭ
+	//카운터 임계 영역 초기화
 	InitializeCriticalSection(&csRoomIdCounter);
 
 	int retval;
 
-	//���� �ʱ�ȭ
+	//윈속 초기화
 	WSADATA wsa;
 	if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
 		err_quit("WSAStartup()");
 		return 1;
 	}
 
-	//���� ����
+	//소켓 생성
 	SOCKET listen_sock = socket(AF_INET, SOCK_STREAM, 0);
 	if (listen_sock == INVALID_SOCKET) {
 		err_quit("socket()");
@@ -50,7 +50,7 @@ int main() {
 	retval = listen(listen_sock, SOMAXCONN);
 	if (retval == SOCKET_ERROR) err_quit("listen()");
 
-	//������ ��ſ� ����� ����
+	//데이터 통신에 사용할 변수
 	if (!StartUdpRelay()) {
 		closesocket(listen_sock);
 		WSACleanup();
@@ -63,7 +63,7 @@ int main() {
 
 	while (1) {
 		//accept()
-		std::cout << "[TCP ����] Ŭ���̾�Ʈ ���� ��� ��..." << std::endl;
+		std::cout << "[TCP 서버] 클라이언트 접속 대기 중..." << std::endl;
 		addrlen = sizeof(clientaddr);
 		client_sock = accept(listen_sock, (struct sockaddr*)&clientaddr, &addrlen);
 		if (client_sock == INVALID_SOCKET) {
@@ -71,12 +71,12 @@ int main() {
 			break;
 		}
 
-		// ������ Ŭ���̾�Ʈ ���� ���
+		// 접속한 클라이언트 정보 출력
 		char addr[INET_ADDRSTRLEN];
 		inet_ntop(AF_INET, &clientaddr.sin_addr, addr, sizeof(addr));
-		std::cout << "[TCP ����] Ŭ���̾�Ʈ ����: IP �ּ�=" << addr << ", ��Ʈ=" << ntohs(clientaddr.sin_port) << std::endl;
+		std::cout << "[TCP 서버] 클라이언트 접속: IP 주소=" << addr << ", 포트=" << ntohs(clientaddr.sin_port) << std::endl;
 
-		// ���� ���� �� ������ ����
+		// 세션 생성 및 스레드 시작
 		Session* session = new Session();
 		session->SetSocket(client_sock);
 		ip2session[addr] = session;
@@ -89,7 +89,7 @@ int main() {
 	closesocket(listen_sock);
 	WSACleanup();
 	
-	//�Ӱ� ���� ����
+	//임계 영역 해제
 	DeleteCriticalSection(&csRoomIdCounter);
 	return 0;
 }
@@ -103,35 +103,35 @@ DWORD WINAPI SessionThread(LPVOID arg)
 	while ((n = RecvPacket(s->GetSocket(), buf, sizeof(buf))) > 0) {
 		uint16_t type = PeekType(buf);
 
-		// �� ���� ó��
+		// 방 생성 처리
 		if (type == CS_LOBBY_INFO) {
 			RoomInfoPacket pkt;
 			if (ReadTyped(buf, n, pkt)) {
-				printf("[���� %d] �� �̸�=%s, �÷��̾� �̸�=%s\n", s->GetId(), pkt.roomName, pkt.playerName);
+				printf("[세션 %d] 방 이름=%s, 플레이어 이름=%s\n", s->GetId(), pkt.roomName, pkt.playerName);
 
-				//���� ���� ����
+				//세션 정보 갱신
 				strncpy(s->GetPlayerName(), pkt.playerName, sizeof(s->GetPlayerName()) - 1);
 				s->GetPlayerName()[sizeof(s->GetPlayerName()) - 1] = '\0';
 
-				// �� ���� �� ����-�� ����
+				// 방 생성 및 세션-방 매핑
 				Room* room = new Room(s);
 				strncpy(room->GetRoomName(), pkt.roomName, sizeof(room->GetRoomName()) - 1);
 				room->GetRoomName()[sizeof(room->GetRoomName()) - 1] = '\0';
 				session2rooms[s] = room;
 				id2rooms[room->GetId()] = room;
 			}
-			else printf("[���� %d] RoomInfoPacket ũ�Ⱑ �ٸ� (%d����Ʈ) �� ����\n", s->GetId(), n);
+			else printf("[세션 %d] RoomInfoPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 		}
 
-		// �� ��� ���ΰ�ħ ��û ó��
+		// 방 목록 새로고침 요청 처리
 		else if (type == CS_REFRESH_REQUEST) {
-			printf("[���� %d] �� ��� ���ΰ�ħ ��û\n", s->GetId());
+			printf("[세션 %d] 방 목록 새로고침 요청\n", s->GetId());
 			SendRoomList(s->GetSocket(), id2rooms);
 		}
 
-		// �������� �� ���� ��û ó��
+		// 접속중인 방 정보 요청 처리
 		else if (type == CS_CONNECTED_ROOM_INFO_REQUEST) {
-			printf("[���� %d] �������� �� ���� ��û\n", s->GetId());
+			printf("[세션 %d] 접속중인 방 정보 요청\n", s->GetId());
 			Room* room = session2rooms[s];
 			if (room) {
 				ConnectedRoomInfo pkt;
@@ -139,66 +139,66 @@ DWORD WINAPI SessionThread(LPVOID arg)
 				Session* guestSession = room->GetSession(1);
 				if(guestSession) SendConnectedRoomInfo(guestSession->GetSocket(), room);
 			}
-			else printf("[���� %d] �������� ���� ���� �� ����\n", s->GetId());
+			else printf("[세션 %d] 접속중인 방이 없음 → 무시\n", s->GetId());
 		}
 
-		// �� ���� ��û ó��
+		// 방 참가 요청 처리
 		else if (type == CS_JOIN_REQUEST) {
 			JoinRoomRequestPacket pkt;
 			if (ReadTyped(buf, n, pkt)) {
-				printf("[���� %d] %s �� ���� ��û: roomId=%u\n", s->GetId(), pkt.playerName, pkt.roomId);
-				// ���� ���� ����
+				printf("[세션 %d] %s 방 참가 요청: roomId=%u\n", s->GetId(), pkt.playerName, pkt.roomId);
+				// 세션 정보 갱신
 				strncpy(s->GetPlayerName(), pkt.playerName, sizeof(s->GetPlayerName()) - 1);
 				s->GetPlayerName()[sizeof(s->GetPlayerName()) - 1] = '\0';
 
-				// �� ���� ó��
+				// 방 참가 처리
 				auto it = id2rooms.find(pkt.roomId);
 				if (it != id2rooms.end()) {
 					Room* room = it->second;
 					if (room->Join(s)) {
 						session2rooms[s] = room;
-						printf("[���� %d] %s �� ���� ����: roomId=%u\n", s->GetId(), s->GetPlayerName(), pkt.roomId);
+						printf("[세션 %d] %s 방 참가 성공: roomId=%u\n", s->GetId(), s->GetPlayerName(), pkt.roomId);
 					}
-					else printf("[���� %d] �� ���� ����: ���� ���� á�ų� �̹� ������ ����\n", s->GetId());
+					else printf("[세션 %d] 방 참가 실패: 방이 가득 찼거나 이미 참가한 세션\n", s->GetId());
 				}
-				else printf("[���� %d] �� ���� ����: roomId=%u�� �ش��ϴ� ���� ����\n", s->GetId(), pkt.roomId);
+				else printf("[세션 %d] 방 참가 실패: roomId=%u에 해당하는 방이 없음\n", s->GetId(), pkt.roomId);
 			}
-			else printf("[���� %d] JoinRoomRequestPacket ũ�Ⱑ �ٸ� (%d����Ʈ) �� ����\n", s->GetId(), n);
+			else printf("[세션 %d] JoinRoomRequestPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 		}
 
-		//���� ���� ��û ó��
+		//게임 시작 요청 처리
 		else if (type == CS_GAME_START_REQUEST) {
 			Room* room = session2rooms[s];
 			if (room) {
 				if (room->GetSession(0) == s) {
 					room->StartGame();
-					printf("[���� %d] ���� ���� ��û: roomId=%u\n", s->GetId(), room->GetId());
+					printf("[세션 %d] 게임 시작 요청: roomId=%u\n", s->GetId(), room->GetId());
 				}
-				else printf("[���� %d] ���� ���� ��û ����: ���常 ���� ���� ����\n", s->GetId());
+				else printf("[세션 %d] 게임 시작 요청 실패: 방장만 게임 시작 가능\n", s->GetId());
 			}
-			else printf("[���� %d] ���� ���� ��û ����: ���� ����\n", s->GetId());
+			else printf("[세션 %d] 게임 시작 요청 실패: 방이 없음\n", s->GetId());
 		}
 		
 		/*Room* room = GetRoom(s);
 		if (!room) {
-			printf("[���� %d] ���� ���µ� �ΰ��� ��Ŷ type=%u �� ����\n", s->GetId(), type);
+			printf("[세션 %d] 방이 없는데 인게임 패킷 type=%u → 무시\n", s->GetId(), type);
 			continue;
 		}*/
 
 		/*if (type == CS_GAME_EVENT) {
 			GameEventPacket pkt;
 			if (ReadTyped(buf, n, pkt)) room->OnGameEvent(s, pkt);
-			else printf("[���� %d] CS_GAME_EVENT ũ�Ⱑ �ٸ� (%d����Ʈ) �� ����\n", s->GetId(), n);
+			else printf("[세션 %d] CS_GAME_EVENT 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 		}*/
 		
 		else {
-			printf("[���� %d] Ŭ���̾�Ʈ�� ���� �� ���� type=%u �� ����\n", s->GetId(), type);
+			printf("[세션 %d] 클라이언트가 보낼 수 없는 type=%u → 무시\n", s->GetId(), type);
 		}
 	}
 
-	printf("[���� %d] ���� ���� (%s)\n", s->GetId(), n == 0 ? "���� ����" : "���� �Ǵ� ������ ��Ŷ");
+	printf("[세션 %d] 연결 끊김 (%s)\n", s->GetId(), n == 0 ? "정상 종료" : "오류 또는 비정상 패킷");
 
 	s->Close();
-	// ��� �����尡 ���� �� Session�� ����ų �� �־ �׽�Ʈ ���������� delete ���� ����
+	// 상대 스레드가 아직 이 Session을 가리킬 수 있어서 테스트 서버에서는 delete 하지 않음
 	return 0;
 }

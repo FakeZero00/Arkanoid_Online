@@ -1,4 +1,4 @@
-#include "AllNetworkLib.h"
+﻿#include "AllNetworkLib.h"
 #include "Common.h"
 #include "resource.h"
 #include "Utility/UdpClient.h"
@@ -14,7 +14,7 @@ using namespace std;
 #define SERVERIP	"127.0.0.1"
 #define SERVERPORT	9090
 
-/////////////�� ����Ʈ/////////////
+/////////////씬 임포트/////////////
 #include "Default_Scene.h"
 ///////////////////////////////////
 
@@ -30,38 +30,38 @@ map<string, GLuint> vertexShaders;
 map<string, GLuint> fragmentShaders;
 map<string, GLuint> shaders;
 
-//��ũ�� ������ ����
+//스크린 사이즈 설정
 ScreenSize screenSize{ 1600, 900 };
 
-//Mesh, Material ��ü ĳ��
+//Mesh, Material 객체 캐시
 map<string, Mesh*> meshChache;
 map<string, Material*> materialChache;
 map<string, Texture*> textureChache;
 map<string, Font*> fontChache;
 
 ////////////////////////////////////////
-//������ ���̾�α� ���� ����, �Լ�
+//윈도우 다이얼로그 관련 변수, 함수
 
-// ��ȭ���� ���ν���
+// 대화상자 프로시저
 INT_PTR CALLBACK DlgProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK RoomCreateDlgProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK RoomDlgProc(HWND, UINT, WPARAM, LPARAM);
 
 ////////////////////////////////////////
-//��Ʈ��ũ ����
-//������ ���߿� ���� �ʿ�
-CRITICAL_SECTION csRoomIdCounter; // roomIdCounter�� ��ȣ�ϴ� ���� ũ��Ƽ�� ����
+//네트워크 변수
+//사용안함 나중에 정리 필요
+CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
 int roomIdCounter = 0;
 
 SOCKET sock;
-CRITICAL_SECTION csRecv;		// ctx.recvBuffer �� bufSize �Ӱ迵�� (���� �����尡 �ְ� NetworkManager�� ����)
+CRITICAL_SECTION csRecv;		// ctx.recvBuffer · bufSize 임계영역 (수신 스레드가 넣고 NetworkManager가 꺼냄)
 HANDLE hRecvThread;
 INT_PTR dlgWindow;
 HWND hdlgWindow;
 HWND hdlgRoomWindow;
 
-vector<uint8_t> roomIdList;		// �������� ���� �� ID ���
-unordered_map<uint8_t, string> id2rooms;	// �� ID �� �� �̸� (�������� ���� �� ����� ����)
+vector<uint8_t> roomIdList;		// 서버에서 받은 방 ID 목록
+unordered_map<uint8_t, string> id2rooms;	// 방 ID → 방 이름 (서버에서 받은 방 목록을 저장)
 
 struct RoomInfo {
 	bool isHost;
@@ -73,7 +73,7 @@ struct RoomInfo {
 	bool guestReady;
 };
 
-RoomInfo currentRoomInfo; // ���� ���� ���� �� ����
+RoomInfo currentRoomInfo; // 현재 접속 중인 방 정보
 
 ///////////////////////////////////////
 
@@ -97,11 +97,11 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 					id2rooms[pkt.roomID[i]] = string(pkt.roomName[i]);
 				}
 				for (auto pair : id2rooms) {
-					cout << "�� ID: " << (int)pair.first << ", �� �̸�: " << pair.second << endl;
+					cout << "방 ID: " << (int)pair.first << ", 방 이름: " << pair.second << endl;
 					roomIdList.push_back(pair.first);
 					SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_ADDSTRING, 0, (LPARAM)pair.second.c_str());
 				}
-				cout << "�� ����� �޾ҽ��ϴ�." << endl;
+				cout << "방 목록을 받았습니다." << endl;
 			}
 		}
 
@@ -112,10 +112,10 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 				currentRoomInfo.hostName = string(pkt.hostName);
 				currentRoomInfo.guestName = string(pkt.guestName);
 				currentRoomInfo.guestReady = pkt.guestReady;
-				cout << "�������� �� ����: �� ID=" << (int)currentRoomInfo.roomId
-					<< ", ȣ��Ʈ �̸�=" << currentRoomInfo.hostName
-					<< ", �Խ�Ʈ �̸�=" << currentRoomInfo.guestName
-					<< ", �Խ�Ʈ �غ� ����=" << (currentRoomInfo.guestReady ? "Ready" : "Not Ready") << endl;
+				cout << "접속중인 방 정보: 방 ID=" << (int)currentRoomInfo.roomId
+					<< ", 호스트 이름=" << currentRoomInfo.hostName
+					<< ", 게스트 이름=" << currentRoomInfo.guestName
+					<< ", 게스트 준비 여부=" << (currentRoomInfo.guestReady ? "Ready" : "Not Ready") << endl;
 				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER1_NAME, currentRoomInfo.hostName.c_str());
 				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_NAME, currentRoomInfo.guestName.c_str());
 				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_READY, currentRoomInfo.guestReady ? "Ready" : "Not Ready");
@@ -125,7 +125,7 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 		else {
 			array<char, MAX_PACKET_SIZE> arrayBuf;
 			std::copy(std::begin(buf), std::end(buf), arrayBuf.begin());
-			EnterCriticalSection(&csRecv);	// ���� ������(NetworkManager)�� ���ÿ� ���� �� �����Ƿ� �Ӱ迵��
+			EnterCriticalSection(&csRecv);	// 메인 스레드(NetworkManager)가 동시에 꺼낼 수 있으므로 임계영역
 			ctx->recvBuffer.push_back(arrayBuf);
 			ctx->bufSize.push_back(n);
 			LeaveCriticalSection(&csRecv);
@@ -136,10 +136,10 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 }
 
 DWORD WINAPI RunDialogThread(LPVOID lpParam) {
-	// ���� ���α׷��� �ν��Ͻ� �ڵ��� �����ɴϴ�.
+	// 현재 프로그램의 인스턴스 핸들을 가져옵니다.
 	HINSTANCE hInstance = GetModuleHandle(NULL);
 
-	//���� �ʱ�ȭ
+	//윈속 초기화
 	WSADATA wsa;
 	if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
 		err_quit("WSAStartup()");
@@ -148,12 +148,12 @@ DWORD WINAPI RunDialogThread(LPVOID lpParam) {
 
 	int retval;
 
-	// ���� ����
+	// 소켓 생성
 	sock = socket(AF_INET, SOCK_STREAM, 0);
 	if (sock == INVALID_SOCKET) err_quit("socket()");
 
 	// connect()
-	cout << "������ ���� ��..." << endl;
+	cout << "서버에 연결 중..." << endl;
 	struct sockaddr_in serveraddr;
 	memset(&serveraddr, 0, sizeof(serveraddr));
 	serveraddr.sin_family = AF_INET;
@@ -161,31 +161,31 @@ DWORD WINAPI RunDialogThread(LPVOID lpParam) {
 	serveraddr.sin_port = htons(SERVERPORT);
 	retval = connect(sock, (struct sockaddr*)&serveraddr, sizeof(serveraddr));
 	if (retval == SOCKET_ERROR) err_quit("connect()");
-	cout << "������ ���� �Ϸ�." << endl;
+	cout << "서버에 연결 완료." << endl;
 
 
-	// ��ȭ���� ����
+	// 대화상자 생성
 	hRecvThread = CreateThread(NULL, 0, RunReceiveRoomTCPThread, lpParam, 0, NULL);
 	dlgWindow = DialogBox(hInstance, MAKEINTRESOURCE(IDD_DIALOG1), NULL, DlgProc);
 	return 0;
 }
 
 DWORD WINAPI RunRoomCreateDialogThread(LPVOID lpParam) {
-	// 1. ���� ���α׷��� �ν��Ͻ� �ڵ��� �����ɴϴ�.
+	// 1. 현재 프로그램의 인스턴스 핸들을 가져옵니다.
 	HINSTANCE hInstance = GetModuleHandle(NULL);
 
-	// 2. ��ȭ���� ����
+	// 2. 대화상자 생성
 	DialogBox(hInstance, MAKEINTRESOURCE(IDD_DIALOG2), NULL, RoomCreateDlgProc);
 	return 0;
 }
 
 DWORD WINAPI RunRoomDialogThread(LPVOID lpParam) {
-	// 1. ���� ���α׷��� �ν��Ͻ� �ڵ��� �����ɴϴ�.
+	// 1. 현재 프로그램의 인스턴스 핸들을 가져옵니다.
 	HINSTANCE hInstance = GetModuleHandle(NULL);
 
-	// 2. ��ȭ���� ����
+	// 2. 대화상자 생성
 	INT_PTR ret = DialogBoxParam(hInstance, MAKEINTRESOURCE(IDD_DIALOG3), NULL, RoomDlgProc, reinterpret_cast<LPARAM>(lpParam));
-	// ���̾�α� ���� ��ü�� ������ ��� �޸� ���� ����
+	// 다이얼로그 생성 자체에 실패한 경우 메모리 누수 방지
 	if (ret == -1 && lpParam != nullptr) {
 		delete reinterpret_cast<std::string*>(lpParam);
 	}
@@ -196,45 +196,45 @@ int main() {
 	std::locale::global(std::locale(""));
 	std::wcout.imbue(std::locale());
 
-	//GLFW �ʱ�ȭ
+	//GLFW 초기화
 	if (!glfwInit()) {
-		cerr << "GLFW �ʱ�ȭ ����" << endl;
+		cerr << "GLFW 초기화 실패" << endl;
 		return -1;
 	}
 
-	//OpenGL ���� ����
+	//OpenGL 버전 설정
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-	//������ ����
+	//윈도우 생성
 	GLFWwindow* window = glfwCreateWindow(screenSize.width, screenSize.height, "OpenGL Window", nullptr, nullptr);
 	if (!window) {
-		cerr << "������ ���� ����" << endl;
+		cerr << "윈도우 생성 실패" << endl;
 		glfwTerminate();
 		return -1;
 	}
 
-	//���ؽ�Ʈ ����
+	//컨텍스트 설정
 	glfwMakeContextCurrent(window);
 
-	//GLEW �ʱ�ȭ
-	glewExperimental = GL_TRUE;	//�ֽ� ��� ���
+	//GLEW 초기화
+	glewExperimental = GL_TRUE;	//최신 기능 사용
 	if (glewInit() != GLEW_OK) {
-		cerr << "GLEW �ʱ�ȭ ����" << endl;
+		cerr << "GLEW 초기화 실패" << endl;
 		glfwTerminate();
 		return -1;
 	}
 
-	//���� ���� Ȱ��ȭ(Z-Buffer)
+	//은면 제거 활성화(Z-Buffer)
 	glEnable(GL_DEPTH_TEST);
 
-	//Back Face Culling Ȱ��ȭ
+	//Back Face Culling 활성화
 	glEnable(GL_CULL_FACE);
 	//glCullFace(GL_BACK);
 	//glFrontFace(GL_CW);
 
-	//////////////////////���̴� �ʱ�ȭ/////////////////////
+	//////////////////////셰이더 초기화/////////////////////
 
 	make_vertexShaders(vertexShaders, "Debug_vertex.glsl");
 	make_fragmentShaders(fragmentShaders, "Debug_fragment.glsl");
@@ -256,9 +256,9 @@ int main() {
 	make_fragmentShaders(fragmentShaders, "UI_fragment.glsl");
 	make_shaderProgram("UI", shaders, vertexShaders["UI_vertex.glsl"], fragmentShaders["UI_fragment.glsl"]);
 
-	//////////////////Mesh, Texture, Material, Font ĳ�� �ʱ�ȭ//////////////////
+	//////////////////Mesh, Texture, Material, Font 캐시 초기화//////////////////
 
-	//Mesh ������
+	//Mesh 데이터
 	meshChache["Cube"] = new Mesh("Default_Cube.obj");
 	meshChache["Pyramid"] = new Mesh("Default_Pyramid.obj");
 	meshChache["Sphere"] = new Mesh("Default_Sphere.obj");
@@ -270,9 +270,9 @@ int main() {
 	meshChache["Bous"] = new Mesh("Bous.obj");
 	meshChache["Ball"] = new Mesh("Ball.obj");
 
-	//Texture ������
+	//Texture 데이터
 
-	//Material ������
+	//Material 데이터
 	Material* white = new Material(shaders["Standard"]);
 	white->SetVec4("tColor", vec4(1.0f, 1.0f, 1.0f, 1.0f));
 	Material* orange = new Material(shaders["Standard"]);
@@ -309,46 +309,46 @@ int main() {
 	materialChache["Gold"] = gold;
 	materialChache["Gray"] = gray;
 
-	//Font ������(��Ʈ �⺻ ũ��� 48.0f�� ����)
+	//Font 데이터(폰트 기본 크기는 48.0f로 설정)
 	fontChache["PixeloidSans"] = new Font("pixeloid/PixeloidSans-Bold.ttf", 48.0f);
 
-	//////////////////����� ���� �ʱ�ȭ////////////////////
+	//////////////////사용자 정의 초기화////////////////////
 
-	//�ܺ� �Է� �ݹ� �Լ� ����
+	//외부 입력 콜백 함수 설정
 	glfwSetKeyCallback(window, KeyCallback);
 	glfwSetMouseButtonCallback(window, MouseButtonCallback);
 	glfwSetCursorPosCallback(window, CursorPosCallback);
 
-	//������ ũ�� ���� �� screenSize�� ����ȭ�� �ִ� �ݹ�
+	//윈도우 크기 변경 시 screenSize를 동기화해 주는 콜백
 	glfwSetFramebufferSizeCallback(window, [](GLFWwindow* window, int width, int height) {
 		screenSize.width = width;
 		screenSize.height = height;
 		});
 
-	//���ؽ�Ʈ ���� ����, ������ ��ü�� ����
+	//컨텍스트 변수 생성, 윈도우 객체에 연결
 	AppContext ctx;
 	glfwSetWindowUserPointer(window, &ctx);
-	ctx.bgColor = { 0.2f, 0.2f, 0.2f, 1.0f }; //���� ����
+	ctx.bgColor = { 0.2f, 0.2f, 0.2f, 1.0f }; //배경색 설정
 
 	ColliderManager colliderManager(ctx);
 
-	//�ð� �ʱ�ȭ
+	//시간 초기화
 	ctx.time = glfwGetTime();
 
 
-	//���� ���� �Ӱ迵�� (���� �����尡 ���۵Ǳ� ���� �ʱ�ȭ)
+	//수신 버퍼 임계영역 (수신 스레드가 시작되기 전에 초기화)
 	InitializeCriticalSection(&csRecv);
 
 
-	// ������ ������Ʈ���� Player_Root
+	// 전송할 오브젝트들의 Player_Root
 	Transform* pBousRoot = nullptr;
 
-	/////////////////////////�� �ε�/////////////////////////
-	//���̾�α� ������
+	/////////////////////////씬 로드/////////////////////////
+	//다이얼로그 스레드
 	HANDLE hThread = CreateThread(NULL, 0, RunDialogThread, &ctx, 0, NULL);
 	if (hThread) CloseHandle(hThread);
 
-	/////////////////////////�� �ε�/////////////////////////
+	/////////////////////////씬 로드/////////////////////////
 
 
 	Default_Scene defaultScene{screenSize};
@@ -360,23 +360,23 @@ int main() {
 	auto nextUdpSend = std::chrono::steady_clock::now();
 
 
-	////////////////////////���� ����////////////////////////
+	////////////////////////메인 루프////////////////////////
 
 	while (!glfwWindowShouldClose(window)) {
-		//�ð� ���
+		//시간 계산
 		double currentTime = glfwGetTime();
 		ctx.deltaTime = currentTime - ctx.time;
-		ctx.deltaTime = std::min(ctx.deltaTime, 0.05); //��ŸŸ�� ����(�ʹ� ū �� ����)
+		ctx.deltaTime = std::min(ctx.deltaTime, 0.05); //델타타임 제한(너무 큰 값 방지)
 		ctx.time = currentTime;
 
-		//�Է� ó��
+		//입력 처리
 		ctx.inputManager.Update();
 		InputProcess(window);
 
-		//�̺�Ʈ ó��
+		//이벤트 처리
 		glfwPollEvents();
 
-		//Start ó��
+		//Start 처리
 		for (auto& obj : ctx.Hierarchy) {
 			if (obj.get() == oBous || obj.get() == oBall) continue;
 			if (obj->isValid && !obj->isStarted) {
@@ -385,17 +385,17 @@ int main() {
 			}
 		}
 
-		//Update ó��
+		//Update 처리
 		for (auto& obj : ctx.Hierarchy) {
 			if (obj.get() == oBous || obj.get() == oBall) continue;
 			if (obj->isValid) obj->Update(ctx.deltaTime);
 		}
 
-		//�浹 ����
+		//충돌 감지
 		colliderManager.Update();
 
 
-		// UDP ���� ó��
+		// UDP 전송 처리
 		if (ctx.udpStartRequested) {
 			ctx.udpStartRequested = false;
 			if (!udpStarted) {
@@ -440,7 +440,7 @@ int main() {
 			}
 		}
 
-		//�߰��� ������Ʈ�� �ִٸ� Hierarchy�� �߰�
+		//추가할 오브젝트가 있다면 Hierarchy에 추가
 		if (!ctx.pendingHierarchy.empty()) {
 			for (auto& newObj : ctx.pendingHierarchy) {
 				ctx.Hierarchy.push_back(move(newObj));
@@ -448,7 +448,7 @@ int main() {
 			ctx.pendingHierarchy.clear();
 		}
 
-		//�߰��� �浹 ���� �ݸ����� �ִٸ� CollisionObjects�� �߰�
+		//추가할 충돌 감지 콜리전이 있다면 CollisionObjects에 추가
 		if (!ctx.pendingCollisionObjects.empty()) {
 			for (auto& newCol : ctx.pendingCollisionObjects) {
 				ctx.CollisionObjects.push_back(newCol);
@@ -456,7 +456,7 @@ int main() {
 			ctx.pendingCollisionObjects.clear();
 		}
 
-		//�߰��� ī�޶� �ִٸ� cameras�� �߰�
+		//추가할 카메라가 있다면 cameras에 추가
 		if (!ctx.pendingCameras.empty()) {
 			for (auto& newCam : ctx.pendingCameras) {
 				ctx.cameras.push_back(newCam);
@@ -464,7 +464,7 @@ int main() {
 			ctx.pendingCameras.clear();
 		}
 
-		//�߰��� UI ������Ʈ�� �ִٸ� uiComponents�� �߰�
+		//추가할 UI 컴포넌트가 있다면 uiComponents에 추가
 		if (!ctx.pendingUIComponents.empty()) {
 			for (auto& newUI : ctx.pendingUIComponents) {
 				ctx.uiComponents.push_back(newUI);
@@ -472,10 +472,10 @@ int main() {
 			ctx.pendingUIComponents.clear();
 		}
 
-		//������ ������Ʈ�� �ִٸ� Hierarchy���� ����
+		//제거할 오브젝트가 있다면 Hierarchy에서 제거
 		if (!ctx.pendingDestroyObjects.empty()) {
 			for (auto& targetObj : ctx.pendingDestroyObjects) {
-				//CollisionObjects������ ����
+				//CollisionObjects에서도 제거
 				auto& collist = ctx.CollisionObjects;
 				collist.erase(remove_if(collist.begin(), collist.end(),
 					[targetObj](Collider* col) {
@@ -483,7 +483,7 @@ int main() {
 					}),
 					collist.end());
 
-				//cameras������ ����
+				//cameras에서도 제거
 				auto& camlist = ctx.cameras;
 				camlist.erase(remove_if(camlist.begin(), camlist.end(),
 					[targetObj](Camera* cam) {
@@ -491,7 +491,7 @@ int main() {
 					}),
 					camlist.end());
 
-				//UIComponents������ ����
+				//UIComponents에서도 제거
 				auto& uilist = ctx.uiComponents;
 				uilist.erase(remove_if(uilist.begin(), uilist.end(),
 					[targetObj](UIComponent* ui) {
@@ -499,14 +499,14 @@ int main() {
 					}),
 					uilist.end());
 
-				//�θ� �ڽ� ���� ����
+				//부모 자식 관계 정리
 				Transform* targetTr = targetObj->GetComponent<Transform>();
 				if (targetTr && targetTr->parent != nullptr) {
 					auto& siblings = targetTr->parent->children;
 					siblings.erase(remove(siblings.begin(), siblings.end(), targetTr), siblings.end());
 				}
 
-				//Hierarchy���� ����
+				//Hierarchy에서 제거
 				auto& hierarchy = ctx.Hierarchy;
 				hierarchy.erase(remove_if(hierarchy.begin(), hierarchy.end(),
 					[targetObj](const unique_ptr<Object>& obj) { return obj.get() == targetObj; }),
@@ -515,15 +515,15 @@ int main() {
 			ctx.pendingDestroyObjects.clear();
 		}
 
-		//ȭ�� ������
+		//화면 렌더링
 		{
 			std::lock_guard<std::mutex> lock(positionMutex);
 			DrawScene(window);
 		}
 	}
 
-	/////////////////////////���� ����/////////////////////////
-	//���ҽ� ����
+	/////////////////////////루프 종료/////////////////////////
+	//리소스 해제
 	if (udpStarted) StopUdpClient();
 	glfwDestroyWindow(window);
 	glfwTerminate();
@@ -531,47 +531,47 @@ int main() {
 	return 0;
 }
 
-// ��ȭ���� ���ν���
+// 대화상자 프로시저
 INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	switch (uMsg) {
 	case WM_INITDIALOG:
-		hdlgWindow = hDlg; // ��ȭ���� �ڵ��� ���� ������ ����
+		hdlgWindow = hDlg; // 대화상자 핸들을 전역 변수에 저장
 		return TRUE;
 	case WM_COMMAND:
 		switch (LOWORD(wParam)) {
-		// "���ΰ�ħ" ��ư Ŭ��
+		// "새로고침" 버튼 클릭
 		case IDC_BUTTON1:
-			// ���ΰ�ħ ��û
+			// 새로고침 요청
 			SendRefreshRequest(sock);
 			return TRUE;
 
-		// "�� ����" ��ư Ŭ��
+		// "방 입장" 버튼 클릭
 		case IDC_BUTTON2:
 		{
 			int selIndex = SendDlgItemMessageA(hDlg, IDC_LIST2, LB_GETCURSEL, 0, 0);
 			if (selIndex != LB_ERR && selIndex < (int)roomIdList.size()) {
 				char joinerName[32];
 				GetDlgItemTextA(hDlg, IDC_EDIT1, joinerName, sizeof(joinerName));
-				joinerName[sizeof(joinerName) - 1] = '\0'; // �����ϰ� null-terminate
+				joinerName[sizeof(joinerName) - 1] = '\0'; // 안전하게 null-terminate
 
 				uint8_t selectedRoomId = roomIdList[selIndex];
-				cout << "���õ� �� ID: " << (int)selectedRoomId << endl;
-				// �� ���� ��û
+				cout << "선택된 방 ID: " << (int)selectedRoomId << endl;
+				// 방 입장 요청
 				SendJoinRoomRequest(sock, joinerName, selectedRoomId);
 
-				// �� ���� �� �� ���� ���̾�α� ����
+				// 방 생성 후 방 대기실 다이얼로그 실행
 				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, (LPVOID)false, 0, NULL);
 				if (hThread) CloseHandle(hThread);
 				return TRUE;
 			}
 			else {
-				cout << "���õ� ���� �����ϴ�." << endl;
+				cout << "선택된 방이 없습니다." << endl;
 			}
 			return TRUE;
 		}
 
-		// "�� �����" ��ư Ŭ��
+		// "방 만들기" 버튼 클릭
 		case IDC_BUTTON4:
 			HANDLE hThread = CreateThread(NULL, 0, RunRoomCreateDialogThread, NULL, 0, NULL);
 			return TRUE;
@@ -591,28 +591,28 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 		return TRUE;
 	case WM_COMMAND:
 		switch (LOWORD(wParam)) {
-			// �� ���� ��ư
+			// 방 생성 버튼
 			case(IDC_BUTTON1):
 			{
-				// �� �̸��� ��й�ȣ ��������
+				// 방 이름과 비밀번호 가져오기
 				char roomName[256];
 				char playerName[256];
 				GetDlgItemTextA(hDlg, IDC_EDIT1, roomName, sizeof(roomName));
 				GetDlgItemTextA(hDlg, IDC_EDIT2, playerName, sizeof(playerName));
-				// �� ���� ���� �߰� (��: ������ �� ���� ��û)
-				std::cout << "�� ���� ��û: �̸�=" << roomName << ", �÷��̾� �̸�=" << playerName << std::endl;
+				// 방 생성 로직 추가 (예: 서버에 방 생성 요청)
+				std::cout << "방 생성 요청: 이름=" << roomName << ", 플레이어 이름=" << playerName << std::endl;
 				SendRoomInfo(sock, roomName, playerName);
-				// ��ȭ���� �ݱ�
+				// 대화상자 닫기
 				EndDialog(hDlg, 0);
 
 				std::string* pPlayerName = new std::string(playerName);
-				// �� ���� �� �� ���� ���̾�α� ����
+				// 방 생성 후 방 대기실 다이얼로그 실행
 				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, (LPVOID)true, 0, NULL);
 				if (hThread) CloseHandle(hThread);
 				return TRUE;
 			}
 
-			case(IDC_BUTTON2): // ��� ��ư
+			case(IDC_BUTTON2): // 취소 버튼
 				EndDialog(hDlg, 0);
 				return TRUE;
 		}
@@ -629,13 +629,13 @@ INT_PTR CALLBACK RoomDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	switch (uMsg) {
 	case WM_INITDIALOG:
 	{
-		hdlgRoomWindow = hDlg; // ��ȭ���� �ڵ��� ���� ������ ����
+		hdlgRoomWindow = hDlg; // 대화상자 핸들을 전역 변수에 저장
 
 		bool isHost = (bool)lParam;
 		currentRoomInfo.isHost = isHost;
 		SendConnectedRoomInfoRequest(sock);
-		if(isHost) SetDlgItemText(hDlg, IDOK, L"���� ����");
-		else SetDlgItemText(hDlg, IDOK, L"�غ�");
+		if(isHost) SetDlgItemText(hDlg, IDOK, L"게임 시작");
+		else SetDlgItemText(hDlg, IDOK, L"준비");
 		return TRUE;
 	}	
 	case WM_COMMAND:
@@ -643,22 +643,22 @@ INT_PTR CALLBACK RoomDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 			case IDOK:
 				if (currentRoomInfo.isHost) {
-					// ȣ��Ʈ�� ��� ���� ���� ��û
+					// 호스트인 경우 게임 시작 요청
 					SendGameStartRequest(sock);
-					cout << "���� ���� ��û ����" << endl;
+					cout << "게임 시작 요청 전송" << endl;
 				}
 				else {
-					// �Խ�Ʈ�� ��� �غ� ���� ���
+					// 게스트인 경우 준비 상태 토글
 				}
 			return TRUE;
 
-			//������ ��ư
+			//나가기 버튼
 			case IDCANCEL:
-				cout << "�� ������ ��ư Ŭ��" << endl;
+				cout << "방 나가기 버튼 클릭" << endl;
 				EndDialog(hDlg, 0);
 				return TRUE;
 			default:
-				cout << "�ٸ� ID ���ŵ�: " << LOWORD(wParam) << endl;
+				cout << "다른 ID 수신됨: " << LOWORD(wParam) << endl;
 				break;
 		}
 		return FALSE;
@@ -692,12 +692,12 @@ void CursorPosCallback(GLFWwindow* window, double xpos, double ypos)
 	AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
 	if (!ctx) return;
 
-	//���콺 ��ǥ�� OpenGL ��ǥ��� ��ȯ
+	//마우스 좌표를 OpenGL 좌표계로 변환
 	int width, height;
 	glfwGetWindowSize(window, &width, &height);
 
 	float glX = (xpos / width) * 2.0f - 1.0f;
-	float glY = 1.0f - (ypos / height) * 2.0f; //Y�� ����
+	float glY = 1.0f - (ypos / height) * 2.0f; //Y축 반전
 	ctx->inputManager.SetMousePosition(glX, glY);
 }
 
@@ -717,17 +717,17 @@ void DrawScene(GLFWwindow* window)
 {
 	AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
 
-	//���� �ʱ�ȭ
+	//버퍼 초기화
 	/*glClearColor(ctx->bgColor.r, ctx->bgColor.g, ctx->bgColor.b, ctx->bgColor.a);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);*/
 
-	//Ȱ��ȭ �Ǿ� �ִ� ī�޶� ����
+	//활성화 되어 있는 카메라 추출
 	vector<Camera*> activeCameras;
 	for (Camera* cam : ctx->cameras) {
 		if (cam && cam->gameObject && cam->gameObject->isValid) activeCameras.push_back(cam);
 	}
 
-	//ī�޶� ������ �������� ȭ�� �ʱ�ȭ �� ���� ����
+	//카메라가 없을때 배경색으로 화면 초기화 후 버퍼 스왑
 	if (activeCameras.empty()) {
 		glClearColor(ctx->bgColor.r, ctx->bgColor.g, ctx->bgColor.b, ctx->bgColor.a);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -735,12 +735,12 @@ void DrawScene(GLFWwindow* window)
 		return;
 	}
 
-	//ī�޶� �켱������ ���� ����
+	//카메라 우선순위에 따라 정렬
 	stable_sort(activeCameras.begin(), activeCameras.end(), [](Camera* a, Camera* b) {
 		return a->priority < b->priority;
 		});
 
-	//�� ī�޶� ������ ������
+	//각 카메라 시점별 렌더링
 	for (Camera* cam : activeCameras) {
 		int vpX = static_cast<GLint>(cam->viewportRect.x * screenSize.width);
 		int vpY = static_cast<GLint>(cam->viewportRect.y * screenSize.height);
@@ -768,13 +768,13 @@ void DrawScene(GLFWwindow* window)
 
 		glDisable(GL_SCISSOR_TEST);
 
-		// ���� �׸����� ī�޶� ��ü�� �����Ͽ� ������
+		// 현재 그리려는 카메라 객체를 전달하여 렌더링
 		for (auto& obj : ctx->Hierarchy) {
 			if (obj->isValid) obj->Render(cam);
 		}
 	}
 
-	// 3D ī�޶� ������ ��� ���� �� �ֻ�� 2D UI ������
+	// 3D 카메라 루프가 모두 끝난 뒤 최상단 2D UI 렌더링
 	glViewport(0, 0, screenSize.width, screenSize.height);
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
@@ -796,6 +796,6 @@ void DrawScene(GLFWwindow* window)
 	glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
 
-	//���� ����
+	//버퍼 스왑
 	glfwSwapBuffers(window);
 }
