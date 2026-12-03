@@ -52,6 +52,7 @@ CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
 int roomIdCounter = 0;
 
 SOCKET sock;
+CRITICAL_SECTION csRecv;		// ctx.recvBuffer · bufSize 임계영역 (수신 스레드가 넣고 NetworkManager가 꺼냄)
 HANDLE hRecvThread;
 INT_PTR dlgWindow;
 HWND hdlgWindow;
@@ -122,8 +123,10 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 		else {
 			array<char, MAX_PACKET_SIZE> arrayBuf;
 			std::copy(std::begin(buf), std::end(buf), arrayBuf.begin());
+			EnterCriticalSection(&csRecv);	// 메인 스레드(NetworkManager)가 동시에 꺼낼 수 있으므로 임계영역
 			ctx->recvBuffer.push_back(arrayBuf);
 			ctx->bufSize.push_back(n);
+			LeaveCriticalSection(&csRecv);
 		}
 	}
 
@@ -329,6 +332,9 @@ int main(int argc, char** argv) {
 	//시간 초기화
 	ctx.time = glfwGetTime();
 
+	//수신 버퍼 임계영역 (수신 스레드가 시작되기 전에 초기화)
+	InitializeCriticalSection(&csRecv);
+
 	//다이얼로그 스레드
 	HANDLE hThread = CreateThread(NULL, 0, RunDialogThread, &ctx, 0, NULL);
 
@@ -452,6 +458,7 @@ int main(int argc, char** argv) {
 	//리소스 해제
 	glfwDestroyWindow(window);
 	glfwTerminate();
+	DeleteCriticalSection(&csRecv);
 	return 0;
 }
 
