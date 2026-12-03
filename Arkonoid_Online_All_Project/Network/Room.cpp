@@ -160,19 +160,27 @@ void Room::StartGame()
 
     // 확인과 변경을 같은 잠금 안에서 → 두 번 시작되지 않음
     EnterCriticalSection(&cs);
+    // 두 명이 모였는지 확인
     bool ok = (state == RoomState::Waiting && sessions[0] && sessions[1]);
-    if (ok) {
-        state = RoomState::Playing;
-        startTick = GetTickCount64() + COUNTDOWN_MS;
+    if (!ok) {
+        printf("[방] 게임 시작 실패: 두 명이 모이지 않음\n");
+        LeaveCriticalSection(&cs);
+        return;
+    }
+
+	// 두 명이 모두 준비 상태인지 확인
+    ok = (isReady[0] && isReady[1]);
+    if (!ok) {
+        printf("[방] 게임 시작 실패: 준비 상태가 아님\n");
+        LeaveCriticalSection(&cs);
+        return;
     }
     Session* a = sessions[0];
     Session* b = sessions[1];
-    LeaveCriticalSection(&cs);
 
-    if (!ok) {
-        printf("[방] 게임 시작 실패: 대기 상태가 아니거나 두 명이 모이지 않음\n");
-        return;
-    }
+    startTick = GetTickCount64() + COUNTDOWN_MS;
+    state = RoomState::Playing;
+    LeaveCriticalSection(&cs);
 
     GameStartPacket pkt = MakeGameStart(seed, TIME_LIMIT_SEC, COUNTDOWN_MS);
     a->Send(pkt);

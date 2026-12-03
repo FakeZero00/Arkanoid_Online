@@ -30,7 +30,8 @@ enum LobbyType : uint16_t {
 	CS_JOIN_REQUEST,                        // 클라이언트 → 서버 : 방 참가 요청 (RoomInfoPacket)
 	CS_CONNECTED_ROOM_INFO_REQUEST,         // 클라이언트 → 서버 : 접속중인 방 정보 요청
     SC_CONNECTED_ROOM_INFO,                 // 서버 → 클라이언트 : 접속중인 방 정보 전송
-	CS_GAME_START_REQUEST 				    // 클라이언트 → 서버 : 게임 시작 요청 
+	CS_GAME_START_REQUEST, 				    // 클라이언트 → 서버 : 게임 시작 요청 
+	CS_READY_REQUEST                       // 클라이언트 → 서버 : 준비 상태 변경 요청
 };
 
 enum InGameTcpType : uint16_t {
@@ -77,6 +78,11 @@ struct RoomInfoPacket : PacketHeader {
 //새로고침 요청 패킷
 struct RequestPacket : PacketHeader {
     // 추가적인 정보가 필요할 경우 여기에 필드를 추가할 수 있습니다.
+};
+
+//준비 요청 패킷
+struct ReadyRequestPacket : PacketHeader {
+    bool isReady;                   // 준비 상태
 };
 
 //방 접속 요청 패킷
@@ -133,7 +139,9 @@ static_assert(sizeof(GameEventPacket) == 20, "GameEventPacket 크기 확인");
 static_assert(sizeof(TimeSyncPacket)  == 6,  "TimeSyncPacket 크기 확인");
 static_assert(sizeof(GameEndPacket)   == 14, "GameEndPacket 크기 확인");
 static_assert(sizeof(GameStartPacket) == 12, "GameStartPacket 크기 확인");
+static_assert(sizeof(ReadyRequestPacket) == 5, "ReadyRequestPacket 크기 확인");
 static_assert(sizeof(RoomInfoPacket) == 68, "RoomInfoPacket 크기 확인");
+static_assert(sizeof(RequestPacket) == 4, "RequestPacket 크기 확인");
 static_assert(sizeof(JoinRoomRequestPacket) == 37, "JoinRoomRequestPacket 크기 확인");
 static_assert(sizeof(ConnectedRoomInfo) == 70, "ConnectedRoomInfo 크기 확인");
 static_assert(sizeof(RequestPacket) == 4, "RequestPacket 크기 확인");
@@ -354,6 +362,17 @@ inline bool SendConnectedRoomInfoRequest(SOCKET sock)
 	p.type = CS_CONNECTED_ROOM_INFO_REQUEST;
 
 	return SendTyped(sock, p);
+}
+
+// 준비 상태 변경 요청
+inline bool SendChangeReadyRequest(SOCKET sock, bool isReady)
+{
+    ReadyRequestPacket p{};
+    p.size = sizeof(ReadyRequestPacket);
+    p.type = CS_READY_REQUEST;
+    p.isReady = isReady;
+
+    return SendTyped(sock, p);
 }
 
 // 게임 시작 요청

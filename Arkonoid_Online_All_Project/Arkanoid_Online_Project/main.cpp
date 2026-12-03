@@ -537,6 +537,7 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	switch (uMsg) {
 	case WM_INITDIALOG:
 		hdlgWindow = hDlg; // 대화상자 핸들을 전역 변수에 저장
+		SendRefreshRequest(sock);	//처음 실행 시 방 목록 요청
 		return TRUE;
 	case WM_COMMAND:
 		switch (LOWORD(wParam)) {
@@ -595,8 +596,8 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 			case(IDC_BUTTON1):
 			{
 				// 방 이름과 비밀번호 가져오기
-				char roomName[256];
-				char playerName[256];
+				char roomName[32];
+				char playerName[32];
 				GetDlgItemTextA(hDlg, IDC_EDIT1, roomName, sizeof(roomName));
 				GetDlgItemTextA(hDlg, IDC_EDIT2, playerName, sizeof(playerName));
 				// 방 생성 로직 추가 (예: 서버에 방 생성 요청)
@@ -649,6 +650,16 @@ INT_PTR CALLBACK RoomDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 				}
 				else {
 					// 게스트인 경우 준비 상태 토글
+					if (currentRoomInfo.guestReady == false) {
+						SendChangeReadyRequest(sock, true);
+						SetDlgItemText(hDlg, IDOK, L"준비 해제");
+						cout << "게스트 준비 요청 전송" << endl;
+					}
+					else {
+						SendChangeReadyRequest(sock, false);
+						SetDlgItemText(hDlg, IDOK, L"준비");
+						cout << "게스트 준비 해제 요청 전송" << endl;
+					}
 				}
 			return TRUE;
 
