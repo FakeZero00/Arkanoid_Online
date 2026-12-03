@@ -6,7 +6,7 @@
 
 class Transform;
 
-inline constexpr auto UdpSendInterval = std::chrono::milliseconds(33);
+inline constexpr auto UdpSendInterval = std::chrono::milliseconds(16);
 
 extern std::mutex positionMutex;
 

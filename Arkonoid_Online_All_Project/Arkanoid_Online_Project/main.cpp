@@ -189,16 +189,9 @@ DWORD WINAPI RunRoomDialogThread(LPVOID lpParam) {
 	return 0;
 }
 
-int main(int argc, char** argv) {
-	const bool skipLobby = argc > 1 && std::strcmp(argv[1], "--skip-lobby") == 0;
+int main() {
 	std::locale::global(std::locale(""));
 	std::wcout.imbue(std::locale());
-
-	//���̾�α� ������
-	if (!skipLobby) {
-		HANDLE hThread = CreateThread(NULL, 0, RunDialogThread, NULL, 0, NULL);
-		if (hThread) CloseHandle(hThread);
-	}
 
 	//GLFW �ʱ�ȭ
 	if (!glfwInit()) {
@@ -212,8 +205,7 @@ int main(int argc, char** argv) {
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 	//������ ����
-	const char* windowTitle = skipLobby ? "OpenGL Window (No Lobby)" : "OpenGL Window";
-	GLFWwindow* window = glfwCreateWindow(screenSize.width, screenSize.height, windowTitle, nullptr, nullptr);
+	GLFWwindow* window = glfwCreateWindow(screenSize.width, screenSize.height, "OpenGL Window", nullptr, nullptr);
 	if (!window) {
 		cerr << "������ ���� ����" << endl;
 		glfwTerminate();
@@ -347,6 +339,7 @@ int main(int argc, char** argv) {
 	/////////////////////////�� �ε�/////////////////////////
 	//���̾�α� ������
 	HANDLE hThread = CreateThread(NULL, 0, RunDialogThread, &ctx, 0, NULL);
+	if (hThread) CloseHandle(hThread);
 
 	/////////////////////////�� �ε�/////////////////////////
 
@@ -354,42 +347,11 @@ int main(int argc, char** argv) {
 	Default_Scene defaultScene{screenSize};
 	defaultScene.LoadScene(ctx);
 
-	Object* pBous = nullptr;
-	Object* pBall = nullptr;
 	Object* oBous = nullptr;
 	Object* oBall = nullptr;
+	bool udpStarted = false;
 	auto nextUdpSend = std::chrono::steady_clock::now();
-	if (skipLobby) {
-		pBous = defaultScene.FindObject(ctx, "pBous");
-		pBall = defaultScene.FindObject(ctx, "pBall");
-		oBous = defaultScene.FindObject(ctx, "oBous");
-		oBall = defaultScene.FindObject(ctx, "oBall");
 
-		const bool hasUdpObjects = pBous && pBall && oBous && oBall;
-		bool udpStarted = false;
-		if (hasUdpObjects) {
-			const auto& initialBous = pBous->GetComponent<Transform>()->position;
-			udpStarted = StartUdpClient(argc > 2 ? argv[2] : SERVERIP,
-				{ 0, pBous->id, initialBous.x, initialBous.y }, pBall->id,
-				oBous->GetComponent<Transform>(), oBall->GetComponent<Transform>());
-
-			// ������ ������Ʈ���� Player_Root ����
-			pBousRoot = pBous->GetComponent<Transform>();
-
-			while (pBousRoot && pBousRoot->parent) {
-				pBousRoot = pBousRoot->parent;
-			}
-		} else {
-			cerr << "UDP test requires pBous, pBall, oBous, and oBall." << endl;
-		}
-		if (!udpStarted) {
-			glfwDestroyWindow(window);
-			glfwTerminate();
-			return 1;
-		}
-	}
-
-	
 
 	////////////////////////���� ����////////////////////////
 
@@ -427,7 +389,38 @@ int main(int argc, char** argv) {
 
 
 		// UDP ���� ó��
-		if (skipLobby) {
+		if (ctx.udpStartRequested) {
+			ctx.udpStartRequested = false;
+			if (!udpStarted) {
+				Object* pBous = defaultScene.FindObject(ctx, "pBous");
+				Object* pBall = defaultScene.FindObject(ctx, "pBall");
+				Object* opponentBous = defaultScene.FindObject(ctx, "oBous");
+				Object* opponentBall = defaultScene.FindObject(ctx, "oBall");
+
+				if (pBous && pBall && opponentBous && opponentBall) {
+					Transform* bousTransform = pBous->GetComponent<Transform>();
+					const auto& initialBous = bousTransform->position;
+					udpStarted = StartUdpClient(SERVERIP,
+						{ 0, pBous->id, initialBous.x, initialBous.y }, pBall->id,
+						opponentBous->GetComponent<Transform>(), opponentBall->GetComponent<Transform>());
+
+					if (udpStarted) {
+						oBous = opponentBous;
+						oBall = opponentBall;
+						pBousRoot = bousTransform;
+						while (pBousRoot->parent) {
+							pBousRoot = pBousRoot->parent;
+						}
+					} else {
+						cerr << "Failed to start UDP client." << endl;
+					}
+				} else {
+					cerr << "UDP requires pBous, pBall, oBous, and oBall." << endl;
+				}
+			}
+		}
+
+		if (udpStarted) {
 			const auto now = std::chrono::steady_clock::now();
 			if (now >= nextUdpSend) {
 				for (Transform* child : pBousRoot->children) {
@@ -524,7 +517,7 @@ int main(int argc, char** argv) {
 
 	/////////////////////////���� ����/////////////////////////
 	//���ҽ� ����
-	if (skipLobby) StopUdpClient();
+	if (udpStarted) StopUdpClient();
 	glfwDestroyWindow(window);
 	glfwTerminate();
 	return 0;

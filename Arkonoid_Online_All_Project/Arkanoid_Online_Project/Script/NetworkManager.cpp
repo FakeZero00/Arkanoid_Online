@@ -26,6 +26,13 @@ void NetworkManager::Update(float deltaTime) {
 		bufSizeCopy.pop_front();
 
 		uint16_t type = PeekType(buf);
+		if (type == SC_GAME_START) {
+			GameStartPacket pkt;
+			if (ReadTyped(buf, n, pkt)) {
+				ctx->udpStartRequested = true;
+			}
+			continue;
+		}
 
 		// 시간 동기화 처리
 		if (type == SC_TIME_SYNC) {
