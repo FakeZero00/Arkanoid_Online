@@ -38,6 +38,13 @@ void NetworkManager::Update(float deltaTime) {
 		bufSizeCopy.pop_front();
 
 		uint16_t type = PeekType(buf);
+		if (type == SC_GAME_START) {
+			GameStartPacket pkt;
+			if (ReadTyped(buf, n, pkt)) {
+				ctx->udpStartRequested = true;
+			}
+			continue;
+		}
 
 		// 게임 시작: 송신에 쓰는 상태 초기화 (countdownMs 뒤가 timeMs = 0)
 		if (type == SC_GAME_START) {

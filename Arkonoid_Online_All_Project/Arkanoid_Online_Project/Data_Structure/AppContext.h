@@ -35,6 +35,7 @@ struct AppContext {
 	vector<UIComponent*> uiComponents;						//씬에 존재하는 UI 컴포넌트들을 저장하는 벡터
 	vector<UIComponent*> pendingUIComponents;				//새로 생성된 UI 컴포넌트를 저장하는 벡터
 
+	bool udpStartRequested = false;
 	deque<array<char, 512>> recvBuffer;						//수신 버퍼
 	deque<int> bufSize;										//수신 버퍼 사이즈
 };

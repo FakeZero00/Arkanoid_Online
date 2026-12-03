@@ -129,6 +129,9 @@
     <ClInclude Include="Utility\SceneLoader.h">
       <Filter>Utility\Header</Filter>
     </ClInclude>
+    <ClInclude Include="Utility\UdpClient.h">
+      <Filter>Utility\Header</Filter>
+    </ClInclude>
     <ClInclude Include="Data_Structure\json.hpp">
       <Filter>Data_Structure\Header</Filter>
     </ClInclude>
@@ -172,6 +175,9 @@
       <Filter>Network\Header</Filter>
     </ClInclude>
     <ClInclude Include="..\Network\PlayerGameState.h">
+      <Filter>Network\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Network\UdpPositionProtocol.h">
       <Filter>Network\Header</Filter>
     </ClInclude>
     <ClInclude Include="..\Network\Protocol.h">
@@ -270,6 +276,9 @@
       <Filter>Utility\Source</Filter>
     </ClCompile>
     <ClCompile Include="Utility\SceneLoader.cpp">
+      <Filter>Utility\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Utility\UdpClient.cpp">
       <Filter>Utility\Source</Filter>
     </ClCompile>
     <ClCompile Include="Component\MeshSpline.cpp">
