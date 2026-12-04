@@ -60,7 +60,8 @@
         {
           "type": "NetworkManager",
           "properties": {
-            "gameManager": "Game_Manager"
+            "gameManager": "Game_Manager",
+            "oppBlockGenerator": "oBlock_Generator"
           }
         }
       ]

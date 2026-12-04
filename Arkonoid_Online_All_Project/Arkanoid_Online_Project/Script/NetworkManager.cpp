@@ -16,6 +16,8 @@ void NetworkManager::Start() {
 	ctx = &gameObject->ctx;
 
 	gameManager = gameManagerObj->GetComponent<GameManager>();
+	if (oppBlockGenObj) oppBlockGen = oppBlockGenObj->GetComponent<BlockGenerator>();
+	if (!oppBlockGen) cout << "[NetworkManager] 상대 판 BlockGenerator가 없음 → 상대 블록 반영 안 함" << endl;
 }
 
 void NetworkManager::Update(float deltaTime) {
@@ -69,6 +71,20 @@ void NetworkManager::Update(float deltaTime) {
 			}
 		}
 
+		// 상대 이벤트: 상대 판에 반영 (우선 블록 파괴만. 나머지 이벤트는 이후 추가)
+		else if (type == SC_OPP_EVENT) {
+			GameEventPacket pkt;
+			if (!ReadTyped(buf, n, pkt)) {
+				cout << "[NetworkManager] SC_OPP_EVENT 크기가 다름 (" << n << "바이트) → 무시" << endl;
+			}
+			else if (g_startTick == 0 || g_ended) {
+				// 시작 전이면 무시. 종료 뒤: 유예 시간에 서버가 중계한 이벤트가 결과 패킷보다 늦게 올 수 있음 → 결과 화면은 그대로 둠
+			}
+			else if (pkt.event == BLOCK_BROKEN && oppBlockGen) {
+				oppBlockGen->BreakBlock(pkt.arg16);
+			}
+		}
+
 		// 시간 동기화 처리
 		else if (type == SC_TIME_SYNC) {
 			TimeSyncPacket pkt;
@@ -83,6 +99,7 @@ Component* NetworkManager::CreateFromJson(Object* obj, const json& props, const 
 	NetworkManager* script = obj->AddComponent<NetworkManager>();
 
 	if (props.contains("gameManager")) script->gameManagerObj = spawnedObjects.at(props["gameManager"]);
+	if (props.contains("oppBlockGenerator")) script->oppBlockGenObj = spawnedObjects.at(props["oppBlockGenerator"]);
 
 	return script;
 }

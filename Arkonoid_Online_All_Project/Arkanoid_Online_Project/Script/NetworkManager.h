@@ -5,6 +5,7 @@
 #include "Object.h"
 
 #include "GameManager.h"
+#include "BlockGenerator.h"
 
 #include "UdpClient.h"
 
@@ -18,6 +19,9 @@ private:
 
 	Object* gameManagerObj;
 	GameManager* gameManager;
+
+	Object* oppBlockGenObj = nullptr;		// 상대 판 블록 생성기 (Default_Scene.json "oppBlockGenerator")
+	BlockGenerator* oppBlockGen = nullptr;
 
 	static bool SendEvent(uint8_t event, uint8_t a8 = 0, uint16_t a16 = 0, int32_t a32 = 0);
 

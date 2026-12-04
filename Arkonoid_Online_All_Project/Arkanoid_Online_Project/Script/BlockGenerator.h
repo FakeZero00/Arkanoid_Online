@@ -14,7 +14,11 @@ private:
 
 public:
 	void Start() override;
-	void Update(float deltaTime) override;	// 상대 판: 받은 이벤트를 꺼내 화면에 반영
+	void Update(float deltaTime) override;
+
+	// 상대 판: 서버에서 받은 BLOCK_BROKEN의 블록 번호로 블록을 지움 (NetworkManager가 메인 스레드에서 호출)
+	// 지웠으면 true. 내 판이거나 없는 번호 · 이미 지운 블록이면 false
+	bool BreakBlock(int idx);
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
 };
