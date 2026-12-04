@@ -36,7 +36,7 @@ udp::PositionPacket initialBousPacket{};
 DWORD WINAPI sendLocalPositions(LPVOID) {
     udp::PositionPacket lastSent = initialBousPacket;
     std::uint32_t nextSequence = 1;
-    auto lastSend = Clock::now() - PositionRefreshInterval;
+    auto lastSendAttempt = Clock::now() - PositionRefreshInterval;
 
     while (running) {
         udp::PositionPacket packet = lastSent;
@@ -44,26 +44,26 @@ DWORD WINAPI sendLocalPositions(LPVOID) {
         {
             std::lock_guard<std::mutex> lock(queueMutex);
             fromQueue = !pendingPositions.empty();
-            if (fromQueue) packet = pendingPositions.front();
+            if (fromQueue) {
+                packet = pendingPositions.front();
+                pendingPositions.pop();
+            }
         }
-        if (!fromQueue && Clock::now() - lastSend < PositionRefreshInterval) continue;
+
+        if (!fromQueue && Clock::now() - lastSendAttempt < PositionRefreshInterval) {
+            Sleep(0);
+            continue;
+        }
 
         packet.sequence = htonl(nextSequence);
+        const int sentBytes = send(
+            udpSocket, reinterpret_cast<const char*>(&packet), sizeof(packet), 0);
+        lastSendAttempt = Clock::now();
 
-        const int sentBytes = send(udpSocket, reinterpret_cast<const char*>(&packet), sizeof(packet), 0);
-        if (sentBytes == SOCKET_ERROR) {
-            const int error = WSAGetLastError();
-            if (error == WSAEWOULDBLOCK || error == WSAECONNRESET) continue;
-        } else {
+        if (sentBytes != SOCKET_ERROR) {
             lastSent = packet;
             ++nextSequence;
-            lastSend = Clock::now();
         }
-
-        if (!fromQueue) continue;
-        // Only this thread removes packets, so the front is still the one sent.
-        std::lock_guard<std::mutex> lock(queueMutex);
-        pendingPositions.pop();
     }
 
     return 0;
