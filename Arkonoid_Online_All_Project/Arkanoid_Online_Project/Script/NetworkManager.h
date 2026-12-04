@@ -7,6 +7,7 @@
 #include "GameManager.h"
 #include "BlockGenerator.h"
 
+#include "RoomInfo.h"
 #include "UdpClient.h"
 
 // 블록 점수 (임시값. 팀에서 점수 규칙이 정해지면 수정)

@@ -119,6 +119,9 @@ DWORD WINAPI SessionThread(LPVOID arg)
 				room->GetRoomName()[sizeof(pkt.roomName) - 1] = '\0';
 				session2rooms[s] = room;
 				id2rooms[room->GetId()] = room;
+
+				// 접속중인 방 정보 갱신을 위해 정보 송신
+				SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room);
 			}
 			else printf("[세션 %d] RoomInfoPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 		}

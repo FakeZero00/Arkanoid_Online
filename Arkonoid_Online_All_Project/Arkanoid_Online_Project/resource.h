@@ -4,7 +4,6 @@
 //
 #define IDD_DIALOG1                     101
 #define IDD_DIALOG2                     103
-#define IDD_DIALOG3                     107
 #define IDC_LIST2                       1003
 #define IDC_BUTTON1                     1004
 #define IDC_BUTTON2                     1005
@@ -12,9 +11,6 @@
 #define IDC_BUTTON4                     1007
 #define IDC_EDIT1                       1008
 #define IDC_EDIT2                       1009
-#define IDC_PLAYER1_NAME                1012
-#define IDC_PLAYER2_NAME                1013
-#define IDC_PLAYER2_READY               1014
 
 // Next default values for new objects
 // 

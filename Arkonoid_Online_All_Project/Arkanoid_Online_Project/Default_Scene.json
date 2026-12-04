@@ -79,7 +79,12 @@
         {
           "type": "GameManager",
           "properties": {
-            "timerObj": "Timer_Text"
+            "timerObj": "Timer_Text",
+			"playerRootObj": "Player_Root",
+			"oponentRootObj": "Opponent_Root",
+			"player1NameObj": "Player1_Name_Text",
+			"player2NameObj": "Player2_Name_Text",
+			"buttonUIObj": "GameStart_Button"
           }
         }
       ]
@@ -145,6 +150,41 @@
       ]
     },
 	{
+	  "isValid": false,
+      "name": "GameStart_Button",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIButton",
+		  "properties": {
+			"position": [ 550.0, 150.0 ],
+			"size": [ 500.0, 80.0 ],
+			"normalColor": [ 1.0, 1.0, 1.0, 1.0 ],
+			"hoverColor": [ 0.8, 0.9, 1.0, 1.0 ],
+			"pressedColor": [ 0.5, 0.6, 0.8, 1.0 ],
+			"layer": 0
+          }
+        },
+		{
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Start",
+			"fontSize": 60.0,
+			"alignment": "Center",
+			"position": [ 800.0, 170.0 ],
+			"color": [ 0.0, 0.0, 0.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
 	  "isValid": true,
       "name": "Player_Root",
       "parent": "",
@@ -153,6 +193,30 @@
         "rotation": [ 0.0, 0.0, 0.0 ],
         "scale": [ 1.0, 1.0, 1.0 ]
       }
+    },
+	{
+	  "isValid": true,
+      "name": "Player1_Name_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Not Connected",
+			"fontSize": 30.0,
+			"alignment": "Left",
+			"position": [ 130.0, 800.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
     },
 	{
 	  "isValid": true,
@@ -400,6 +464,30 @@
         "rotation": [ 0.0, 0.0, 0.0 ],
         "scale": [ 1.0, 1.0, 1.0 ]
       }
+    },
+	{
+	  "isValid": true,
+      "name": "Player2_Name_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Not Connected",
+			"fontSize": 30.0,
+			"alignment": "Right",
+			"position": [ 1470.0, 800.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
     },
 	{
 	  "isValid": true,

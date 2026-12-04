@@ -64,6 +64,7 @@
     <ClInclude Include="Script\BousController.h" />
     <ClInclude Include="Script\GameManager.h" />
     <ClInclude Include="Script\NetworkManager.h" />
+    <ClInclude Include="Script\RoomInfo.h" />
     <ClInclude Include="Script\SceneCamera.h" />
     <ClInclude Include="Script\BlockGenerator.h" />
     <ClInclude Include="Utility\ColliderManager.h" />

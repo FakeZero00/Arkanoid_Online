@@ -45,6 +45,8 @@ public:
 
 	int Get_ID() const { return id; }
 
+	void SetisValid(bool valid);
+
 	void Awake();
 	void Start();
 	void Update(double deltaTime);

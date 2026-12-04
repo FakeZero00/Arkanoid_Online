@@ -6,22 +6,67 @@ extern SOCKET sock;
 void GameManager::Start() {
 
 	timerText = timerObj->GetComponent<UIText>();
+	player1NameText = player1NameObj->GetComponent<UIText>();
+	player2NameText = player2NameObj->GetComponent<UIText>();
 
+	buttonUI = buttonUIObj->GetComponent<UIButton>();
+	buttonUIText = buttonUIObj->GetComponent<UIText>();
 }
 
 void GameManager::Update(float deltaTime) {
 	timerText->SetText(to_string(currentTime));
+
+	player1NameText->SetText(player1Name);
+	player2NameText->SetText(player2Name);
+
+	playerRootObj->SetisValid(player1isValid);
+	oponentRootObj->SetisValid(player2isValid);
+
+	buttonUIObj->SetisValid(buttonisValid);
 }
 
 void GameManager::SetCurrentTime(int time) {
 	currentTime = time;
 }
 
+void GameManager::SetPlayer1Name(const char* name) {
+	player1Name = name;
+}
+
+void GameManager::SetPlayer2Name(const char* name) {
+	player2Name = name;
+}
+
+void GameManager::SetPlayer1Valid(bool valid) {
+	player1isValid = valid;
+}
+
+void GameManager::SetPlayer2Valid(bool valid) {
+	player2isValid = valid;
+}
+
+void GameManager::SetButtonValid(bool valid) {
+	buttonisValid = valid;
+}
+
+void GameManager::SetButtonText(const string text) {
+	buttonUIText->SetText(text);
+}
+
+UIButton* GameManager::GetButtonComp() {
+	return buttonUI;
+}
+
 Component* GameManager::CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects) {
 	GameManager* script = obj->AddComponent<GameManager>();
 	
 	if (props.contains("timerObj")) script->timerObj = spawnedObjects.at(props["timerObj"]);
-	
+	if (props.contains("playerRootObj")) script->playerRootObj = spawnedObjects.at(props["playerRootObj"]);
+	if (props.contains("oponentRootObj")) script->oponentRootObj = spawnedObjects.at(props["oponentRootObj"]);
+	if (props.contains("player1NameObj")) script->player1NameObj = spawnedObjects.at(props["player1NameObj"]);
+	if (props.contains("player2NameObj")) script->player2NameObj = spawnedObjects.at(props["player2NameObj"]);
+	if (props.contains("buttonUIObj")) script->buttonUIObj = spawnedObjects.at(props["buttonUIObj"]);
+
 	return script;
 }
 

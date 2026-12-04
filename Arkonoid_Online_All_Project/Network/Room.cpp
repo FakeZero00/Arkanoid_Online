@@ -381,7 +381,7 @@ bool SendConnectedRoomInfo(SOCKET sock, Room* room)
         p.guestReady = room->GetIsReady(1);
     }
     else {
-        strncpy_s(p.guestName, "Player2_Name", sizeof(p.guestName) - 1);
+        strncpy_s(p.guestName, "Not Connected", sizeof(p.guestName) - 1);
         p.guestName[sizeof(p.guestName) - 1] = '\0';
         p.guestReady = false;
     }

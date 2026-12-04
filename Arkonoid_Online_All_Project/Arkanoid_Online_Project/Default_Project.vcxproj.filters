@@ -228,6 +228,9 @@
     <ClInclude Include="Script\NetworkManager.h">
       <Filter>Script</Filter>
     </ClInclude>
+    <ClInclude Include="Script\RoomInfo.h">
+      <Filter>Script</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Component\MeshRenderer3D.cpp">

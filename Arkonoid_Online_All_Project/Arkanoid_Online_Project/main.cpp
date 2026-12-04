@@ -8,7 +8,7 @@
 #include <cstring>
 #include <unordered_map>
 #include <array>
-//#include "GameNet.h"
+#include "RoomInfo.h"
 using namespace std;
 
 #define SERVERIP	"127.0.0.1"
@@ -45,7 +45,6 @@ map<string, Font*> fontChache;
 // 대화상자 프로시저
 INT_PTR CALLBACK DlgProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK RoomCreateDlgProc(HWND, UINT, WPARAM, LPARAM);
-INT_PTR CALLBACK RoomDlgProc(HWND, UINT, WPARAM, LPARAM);
 
 ////////////////////////////////////////
 //네트워크 변수
@@ -63,16 +62,6 @@ HWND hdlgRoomWindow;
 vector<uint8_t> roomIdList;		// 서버에서 받은 방 ID 목록
 unordered_map<uint8_t, string> id2rooms;	// 방 ID → 방 이름 (서버에서 받은 방 목록을 저장)
 
-struct RoomInfo {
-	bool isHost;
-
-	uint8_t roomId;
-	string roomName;
-	string hostName;
-	string guestName;
-	bool guestReady;
-};
-
 RoomInfo currentRoomInfo; // 현재 접속 중인 방 정보
 
 ///////////////////////////////////////
@@ -85,6 +74,13 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 
 	while ((n = RecvPacket(sock, buf, sizeof(buf))) > 0) {
 		uint16_t type = PeekType(buf);
+
+		array<char, MAX_PACKET_SIZE> arrayBuf;
+		std::copy(std::begin(buf), std::end(buf), arrayBuf.begin());
+		EnterCriticalSection(&csRecv);	// 메인 스레드(NetworkManager)가 동시에 꺼낼 수 있으므로 임계영역
+		ctx->recvBuffer.push_back(arrayBuf);
+		ctx->bufSize.push_back(n);
+		LeaveCriticalSection(&csRecv);
 
 		if (type == SC_ROOM_LIST) {
 			SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_RESETCONTENT, 0, 0);
@@ -102,23 +98,6 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 					SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_ADDSTRING, 0, (LPARAM)pair.second.c_str());
 				}
 				cout << "방 목록을 받았습니다." << endl;
-			}
-		}
-
-		else if (type == SC_CONNECTED_ROOM_INFO) {
-			ConnectedRoomInfo pkt;
-			if (ReadTyped(buf, n, pkt)) {
-				currentRoomInfo.roomId = pkt.roomId;
-				currentRoomInfo.hostName = string(pkt.hostName);
-				currentRoomInfo.guestName = string(pkt.guestName);
-				currentRoomInfo.guestReady = pkt.guestReady;
-				cout << "접속중인 방 정보: 방 ID=" << (int)currentRoomInfo.roomId
-					<< ", 호스트 이름=" << currentRoomInfo.hostName
-					<< ", 게스트 이름=" << currentRoomInfo.guestName
-					<< ", 게스트 준비 여부=" << (currentRoomInfo.guestReady ? "Ready" : "Not Ready") << endl;
-				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER1_NAME, currentRoomInfo.hostName.c_str());
-				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_NAME, currentRoomInfo.guestName.c_str());
-				SetDlgItemTextA(hdlgRoomWindow, IDC_PLAYER2_READY, currentRoomInfo.guestReady ? "Ready" : "Not Ready");
 			}
 		}
 
@@ -176,19 +155,6 @@ DWORD WINAPI RunRoomCreateDialogThread(LPVOID lpParam) {
 
 	// 2. 대화상자 생성
 	DialogBox(hInstance, MAKEINTRESOURCE(IDD_DIALOG2), NULL, RoomCreateDlgProc);
-	return 0;
-}
-
-DWORD WINAPI RunRoomDialogThread(LPVOID lpParam) {
-	// 1. 현재 프로그램의 인스턴스 핸들을 가져옵니다.
-	HINSTANCE hInstance = GetModuleHandle(NULL);
-
-	// 2. 대화상자 생성
-	INT_PTR ret = DialogBoxParam(hInstance, MAKEINTRESOURCE(IDD_DIALOG3), NULL, RoomDlgProc, reinterpret_cast<LPARAM>(lpParam));
-	// 다이얼로그 생성 자체에 실패한 경우 메모리 누수 방지
-	if (ret == -1 && lpParam != nullptr) {
-		delete reinterpret_cast<std::string*>(lpParam);
-	}
 	return 0;
 }
 
@@ -559,11 +525,8 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 				uint8_t selectedRoomId = roomIdList[selIndex];
 				cout << "선택된 방 ID: " << (int)selectedRoomId << endl;
 				// 방 입장 요청
+				currentRoomInfo.isHost = false;
 				SendJoinRoomRequest(sock, joinerName, selectedRoomId);
-
-				// 방 생성 후 방 대기실 다이얼로그 실행
-				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, (LPVOID)false, 0, NULL);
-				if (hThread) CloseHandle(hThread);
 				return TRUE;
 			}
 			else {
@@ -602,75 +565,16 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 				GetDlgItemTextA(hDlg, IDC_EDIT2, playerName, sizeof(playerName));
 				// 방 생성 로직 추가 (예: 서버에 방 생성 요청)
 				std::cout << "방 생성 요청: 이름=" << roomName << ", 플레이어 이름=" << playerName << std::endl;
+				currentRoomInfo.isHost = true;
 				SendRoomInfo(sock, roomName, playerName);
 				// 대화상자 닫기
 				EndDialog(hDlg, 0);
-
-				std::string* pPlayerName = new std::string(playerName);
-				// 방 생성 후 방 대기실 다이얼로그 실행
-				HANDLE hThread = CreateThread(NULL, 0, RunRoomDialogThread, (LPVOID)true, 0, NULL);
-				if (hThread) CloseHandle(hThread);
 				return TRUE;
 			}
 
 			case(IDC_BUTTON2): // 취소 버튼
 				EndDialog(hDlg, 0);
 				return TRUE;
-		}
-		return FALSE;
-	case WM_CLOSE:
-		EndDialog(hDlg, 0);
-		return TRUE;
-	}
-	return FALSE;
-}
-
-INT_PTR CALLBACK RoomDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
-{
-	switch (uMsg) {
-	case WM_INITDIALOG:
-	{
-		hdlgRoomWindow = hDlg; // 대화상자 핸들을 전역 변수에 저장
-
-		bool isHost = (bool)lParam;
-		currentRoomInfo.isHost = isHost;
-		SendConnectedRoomInfoRequest(sock);
-		if(isHost) SetDlgItemText(hDlg, IDOK, L"게임 시작");
-		else SetDlgItemText(hDlg, IDOK, L"준비");
-		return TRUE;
-	}	
-	case WM_COMMAND:
-		switch (LOWORD(wParam)) {
-
-			case IDOK:
-				if (currentRoomInfo.isHost) {
-					// 호스트인 경우 게임 시작 요청
-					SendGameStartRequest(sock);
-					cout << "게임 시작 요청 전송" << endl;
-				}
-				else {
-					// 게스트인 경우 준비 상태 토글
-					if (currentRoomInfo.guestReady == false) {
-						SendChangeReadyRequest(sock, true);
-						SetDlgItemText(hDlg, IDOK, L"준비 해제");
-						cout << "게스트 준비 요청 전송" << endl;
-					}
-					else {
-						SendChangeReadyRequest(sock, false);
-						SetDlgItemText(hDlg, IDOK, L"준비");
-						cout << "게스트 준비 해제 요청 전송" << endl;
-					}
-				}
-			return TRUE;
-
-			//나가기 버튼
-			case IDCANCEL:
-				cout << "방 나가기 버튼 클릭" << endl;
-				EndDialog(hDlg, 0);
-				return TRUE;
-			default:
-				cout << "다른 ID 수신됨: " << LOWORD(wParam) << endl;
-				break;
 		}
 		return FALSE;
 	case WM_CLOSE:

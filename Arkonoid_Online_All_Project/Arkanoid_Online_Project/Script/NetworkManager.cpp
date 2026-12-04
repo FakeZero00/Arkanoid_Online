@@ -1,9 +1,13 @@
 ﻿#include "NetworkManager.h"
 #include "AllNetworkLib.h"
 #include <iostream>
+#include "RoomInfo.h"
+#include "../resource.h"
 
 extern SOCKET sock;                 // main.cpp의 로비 · 인게임 공용 TCP 소켓
 extern CRITICAL_SECTION csRecv;     // main.cpp. ctx->recvBuffer · bufSize 임계영역
+extern RoomInfo currentRoomInfo;    // main.cpp. 현재 접속 중인 방 정보
+extern HWND hdlgRoomWindow;
 
 // 게임 상태. 받기(Update)와 보내기(게임 스크립트) 모두 메인 스레드에서만 쓰므로 잠금 불필요
 namespace {
@@ -14,6 +18,9 @@ namespace {
 
 void NetworkManager::Start() {
 	ctx = &gameObject->ctx;
+
+	currentRoomInfo.hostName = "Not Connected";
+	currentRoomInfo.guestName = "Not Connected";
 
 	gameManager = gameManagerObj->GetComponent<GameManager>();
 	if (oppBlockGenObj) oppBlockGen = oppBlockGenObj->GetComponent<BlockGenerator>();
@@ -54,6 +61,44 @@ void NetworkManager::Update(float deltaTime) {
 				
 				// udp 통신 시작
 				ctx->udpStartRequested = true;
+			}
+		}
+
+		else if (type == SC_CONNECTED_ROOM_INFO) {
+			ConnectedRoomInfo pkt;
+			if (ReadTyped(buf, n, pkt)) {
+				currentRoomInfo.roomId = pkt.roomId;
+				currentRoomInfo.hostName = string(pkt.hostName);
+				currentRoomInfo.guestName = string(pkt.guestName);
+				currentRoomInfo.guestReady = pkt.guestReady;
+				cout << "접속중인 방 정보: 방 ID=" << (int)currentRoomInfo.roomId
+					<< ", 호스트 이름=" << currentRoomInfo.hostName
+					<< ", 게스트 이름=" << currentRoomInfo.guestName
+					<< ", 게스트 준비 여부=" << (currentRoomInfo.guestReady ? "Ready" : "Not Ready") << endl;
+
+				if (currentRoomInfo.hostName != "Not Connected") {
+					gameManager->SetPlayer1Valid(true);
+					gameManager->SetButtonValid(true);
+				}
+				else {
+					gameManager->SetPlayer1Valid(false);
+					gameManager->SetButtonValid(false);
+				}
+				if (currentRoomInfo.guestName != "Not Connected") gameManager->SetPlayer2Valid(true);
+				else gameManager->SetPlayer2Valid(false);
+
+				if (currentRoomInfo.isHost) {
+					gameManager->SetPlayer1Name(currentRoomInfo.hostName.c_str());
+					gameManager->SetPlayer2Name(currentRoomInfo.guestName.c_str());
+					gameManager->SetButtonText(currentRoomInfo.guestReady ? "Start" : "Cannot Start");
+					gameManager->GetButtonComp()->SetOnPress(SendGameStartRequest, sock);
+				}
+				else {
+					gameManager->SetPlayer1Name(currentRoomInfo.guestName.c_str());
+					gameManager->SetPlayer2Name(currentRoomInfo.hostName.c_str());
+					gameManager->SetButtonText(currentRoomInfo.guestReady ? "Not Ready" : "Ready");
+					gameManager->GetButtonComp()->SetOnPress(SendChangeReadyRequest, sock, currentRoomInfo.guestReady ? false : true);
+				}
 			}
 		}
 

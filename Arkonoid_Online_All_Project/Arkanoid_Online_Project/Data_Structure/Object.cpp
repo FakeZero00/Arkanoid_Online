@@ -25,6 +25,16 @@ Object* Object::Instantiate(string name) {
 	return ptr;
 }
 
+void Object::SetisValid(bool valid) {
+	isValid = valid;
+	Transform* tf = GetComponent<Transform>();
+	for (Transform* child : tf->children) {
+		if (child != nullptr && child->gameObject != nullptr) {
+			child->gameObject->SetisValid(valid);
+		}
+	}
+}
+
 void Object::Awake() {
 	for (auto& comp : components) {
 		comp->Awake();
