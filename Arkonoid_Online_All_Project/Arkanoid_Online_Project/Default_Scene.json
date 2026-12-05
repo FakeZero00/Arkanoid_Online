@@ -21,9 +21,6 @@
 			"width": 10176,
 			"height": 5724
           }
-        },
-        {
-          "type": "SceneCamera"
         }
       ]
     },
@@ -80,6 +77,7 @@
           "type": "GameManager",
           "properties": {
             "timerObj": "Timer_Text",
+			"startTimerObj": "StartTimer_Text",
 			"playerRootObj": "Player_Root",
 			"oponentRootObj": "Opponent_Root",
 			"player1NameObj": "Player1_Name_Text",
@@ -143,6 +141,30 @@
 			"fontSize": 40.0,
 			"alignment": "Center",
 			"position": [ 800.0, 700.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "StartTimer_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "",
+			"fontSize": 200.0,
+			"alignment": "Center",
+			"position": [ 800.0, 450.0 ],
 			"color": [ 1.0, 1.0, 1.0, 1.0 ],
 			"layer": 0
           }

@@ -2,7 +2,6 @@
 #include "AllNetworkLib.h"
 #include <iostream>
 #include "RoomInfo.h"
-#include "../resource.h"
 
 extern SOCKET sock;                 // main.cpp의 로비 · 인게임 공용 TCP 소켓
 extern CRITICAL_SECTION csRecv;     // main.cpp. ctx->recvBuffer · bufSize 임계영역
@@ -57,7 +56,7 @@ void NetworkManager::Update(float deltaTime) {
 				g_ended = false;
 				g_startTick = GetTickCount64() + pkt.countdownMs;
 				cout << "[NetworkManager] 게임 시작: 제한 " << pkt.timeLimitSec << "초, " << pkt.countdownMs << "ms 후 시작" << endl;
-			
+				gameManager->SetButtonValid(false);
 				
 				// udp 통신 시작
 				ctx->udpStartRequested = true;
@@ -84,6 +83,7 @@ void NetworkManager::Update(float deltaTime) {
 					gameManager->SetPlayer1Valid(false);
 					gameManager->SetButtonValid(false);
 				}
+
 				if (currentRoomInfo.guestName != "Not Connected") gameManager->SetPlayer2Valid(true);
 				else gameManager->SetPlayer2Valid(false);
 
@@ -160,6 +160,16 @@ uint32_t NetworkManager::GetTimeMs() {
 	unsigned long long now = GetTickCount64();
 	if (g_startTick == 0 || now < g_startTick) return 0;    // 시작 전 · 대기 시간 중
 	return (uint32_t)(now - g_startTick);
+}
+
+uint32_t NetworkManager::GetRemainStartTimeMs()
+{
+	if (g_startTick == 0 || g_ended) return 0;
+
+	const auto now = GetTickCount64();
+	return now < g_startTick
+		? static_cast<uint32_t>(g_startTick - now)
+		: 0;
 }
 
 uint32_t NetworkManager::GetScore() {

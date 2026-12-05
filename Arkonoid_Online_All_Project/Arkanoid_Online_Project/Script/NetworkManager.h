@@ -35,6 +35,7 @@ public:
 	// 게임 상태 (SC_GAME_START · SC_GAME_END를 받으면 Update에서 바뀜) ----------------
 	static bool     IsPlaying();        // 시작 후 ~ 종료 전
 	static uint32_t GetTimeMs();        // 게임 시작 후 경과 시간 (대기 시간 중에는 0)
+	static uint32_t GetRemainStartTimeMs();   // 게임 시작 대기 시간 (대기 시간 후에는 0)
 	static uint32_t GetScore();         // 내 총점
 
 	// 인게임 이벤트 송신 (게임 스크립트에서 호출, static이라 어디서나 NetworkManager::Send...) --

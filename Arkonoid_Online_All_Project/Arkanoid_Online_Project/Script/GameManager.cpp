@@ -1,11 +1,14 @@
 #include "GameManager.h"
 #include "AllNetworkLib.h"
+#include "NetworkManager.h"
 
 extern SOCKET sock;
 
 void GameManager::Start() {
 
 	timerText = timerObj->GetComponent<UIText>();
+	startTimerText = startTimerObj->GetComponent<UIText>();
+
 	player1NameText = player1NameObj->GetComponent<UIText>();
 	player2NameText = player2NameObj->GetComponent<UIText>();
 
@@ -16,11 +19,21 @@ void GameManager::Start() {
 void GameManager::Update(float deltaTime) {
 	timerText->SetText(to_string(currentTime));
 
+	if (NetworkManager::IsPlaying()) {
+		remainTime = NetworkManager::GetRemainStartTimeMs() / 1000;
+		string startTimerStr;
+		if (remainTime > 0) startTimerStr = to_string(remainTime);
+		else startTimerStr = "";
+		startTimerText->SetText(startTimerStr);
+	}
+	else startTimerText->SetText("");
+
 	player1NameText->SetText(player1Name);
 	player2NameText->SetText(player2Name);
 
 	playerRootObj->SetisValid(player1isValid);
 	oponentRootObj->SetisValid(player2isValid);
+
 
 	buttonUIObj->SetisValid(buttonisValid);
 }
@@ -61,6 +74,7 @@ Component* GameManager::CreateFromJson(Object* obj, const json& props, const map
 	GameManager* script = obj->AddComponent<GameManager>();
 	
 	if (props.contains("timerObj")) script->timerObj = spawnedObjects.at(props["timerObj"]);
+	if (props.contains("startTimerObj")) script->startTimerObj = spawnedObjects.at(props["startTimerObj"]);
 	if (props.contains("playerRootObj")) script->playerRootObj = spawnedObjects.at(props["playerRootObj"]);
 	if (props.contains("oponentRootObj")) script->oponentRootObj = spawnedObjects.at(props["oponentRootObj"]);
 	if (props.contains("player1NameObj")) script->player1NameObj = spawnedObjects.at(props["player1NameObj"]);

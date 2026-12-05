@@ -7,7 +7,7 @@
 
 constexpr uint16_t SERVER_PORT = 9000;
 constexpr uint16_t TIME_LIMIT_SEC = 60;
-constexpr uint16_t COUNTDOWN_MS = 3000;
+constexpr uint16_t COUNTDOWN_MS = 4000;
 constexpr uint8_t  MAX_STAGE = 3;
 constexpr uint16_t BLOCK_COUNT = 66;    // 스테이지 1 기준 (6줄 x 11칸). 블록 번호 방식이 정해지면 수정
 constexpr uint16_t SYNC_INTERVAL_SEC = 1;     // 남은 시간 알림(SC_TIME_SYNC) 간격

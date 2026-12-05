@@ -8,6 +8,9 @@ private:
 	Object* timerObj;
 	UIText* timerText;
 
+	Object* startTimerObj;
+	UIText* startTimerText;
+
 	Object* playerRootObj;
 	Object* oponentRootObj;
 
@@ -21,6 +24,7 @@ private:
 	UIText* buttonUIText;
 
 	int currentTime = 60;
+	int remainTime = 3;
 
 	bool player1isValid = false;
 	bool player2isValid = false;
