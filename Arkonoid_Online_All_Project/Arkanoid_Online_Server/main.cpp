@@ -205,25 +205,27 @@ DWORD WINAPI SessionThread(LPVOID arg)
 			}
 			else printf("[세션 %d] 게임 시작 요청 실패: 방이 없음\n", s->GetId());
 		}
-		
-		/*Room* room = GetRoom(s);
-		if (!room) {
-			printf("[세션 %d] 방이 없는데 인게임 패킷 type=%u → 무시\n", s->GetId(), type);
-			continue;
-		}*/
 
-		/*if (type == CS_GAME_EVENT) {
+		// 인게임 이벤트 처리: Room이 검사 · 점수 반영 후 상대에게 SC_OPP_EVENT로 중계
+		else if (type == CS_GAME_EVENT) {
 			GameEventPacket pkt;
-			if (ReadTyped(buf, n, pkt)) room->OnGameEvent(s, pkt);
+			auto it = session2rooms.find(s);     // [] 대신 find: 방이 없는 세션을 map에 추가하지 않음
+			Room* room = (it != session2rooms.end()) ? it->second : nullptr;
+			if (!room) printf("[세션 %d] 방이 없는데 CS_GAME_EVENT → 무시\n", s->GetId());
+			else if (ReadTyped(buf, n, pkt)) room->OnGameEvent(s, pkt);
 			else printf("[세션 %d] CS_GAME_EVENT 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
-		}*/
-		
+		}
+
 		else {
 			printf("[세션 %d] 클라이언트가 보낼 수 없는 type=%u → 무시\n", s->GetId(), type);
 		}
 	}
 
 	printf("[세션 %d] 연결 끊김 (%s)\n", s->GetId(), n == 0 ? "정상 종료" : "오류 또는 비정상 패킷");
+
+	// 방에 이탈을 알림 (게임 중이면 상대 승리 처리, 시작 전 게스트면 자리 비움). Close 전에 호출
+	auto it = session2rooms.find(s);
+	if (it != session2rooms.end() && it->second) it->second->OnLeave(s);
 
 	s->Close();
 	// 상대 스레드가 아직 이 Session을 가리킬 수 있어서 테스트 서버에서는 delete 하지 않음
