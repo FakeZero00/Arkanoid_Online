@@ -17,6 +17,7 @@ public:
 	std::map<uint8_t, Room*> id2rooms;
 
 	Room* CreateRoom(Session* hostSession);
+	bool DeleteRoom(Room* room);
 	Session* CreateSession();
 
 	RoomManager();

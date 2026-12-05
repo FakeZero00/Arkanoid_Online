@@ -70,6 +70,7 @@ void NetworkManager::Update(float deltaTime) {
 				currentRoomInfo.hostName = string(pkt.hostName);
 				currentRoomInfo.guestName = string(pkt.guestName);
 				currentRoomInfo.guestReady = pkt.guestReady;
+				currentRoomInfo.isHost = pkt.isHost;
 				cout << "접속중인 방 정보: 방 ID=" << (int)currentRoomInfo.roomId
 					<< ", 호스트 이름=" << currentRoomInfo.hostName
 					<< ", 게스트 이름=" << currentRoomInfo.guestName
@@ -90,13 +91,17 @@ void NetworkManager::Update(float deltaTime) {
 				if (currentRoomInfo.isHost) {
 					gameManager->SetPlayer1Name(currentRoomInfo.hostName.c_str());
 					gameManager->SetPlayer2Name(currentRoomInfo.guestName.c_str());
-					gameManager->SetButtonText(currentRoomInfo.guestReady ? "Start" : "Cannot Start");
+					gameManager->SetButtonText(currentRoomInfo.guestReady ? "Start" : "Waiting for Player");
+					gameManager->GetButtonComp()->position = currentRoomInfo.guestReady ? vec2{ 650.0f, 150.0f } : vec2{ 500.0f, 150.0f };
+					gameManager->GetButtonComp()->size = currentRoomInfo.guestReady ? vec2{300.0f, 80.0f} : vec2{ 600.0f, 80.0f };
 					gameManager->GetButtonComp()->SetOnPress(SendGameStartRequest, sock);
 				}
 				else {
 					gameManager->SetPlayer1Name(currentRoomInfo.guestName.c_str());
 					gameManager->SetPlayer2Name(currentRoomInfo.hostName.c_str());
 					gameManager->SetButtonText(currentRoomInfo.guestReady ? "Not Ready" : "Ready");
+					gameManager->GetButtonComp()->position = currentRoomInfo.guestReady ? vec2{ 550.0f, 150.0f } : vec2{ 650.0f, 150.0f };
+					gameManager->GetButtonComp()->size = currentRoomInfo.guestReady ? vec2{ 500.0f, 80.0f } : vec2{ 300.0f, 80.0f };
 					gameManager->GetButtonComp()->SetOnPress(SendChangeReadyRequest, sock, currentRoomInfo.guestReady ? false : true);
 				}
 			}
@@ -113,6 +118,8 @@ void NetworkManager::Update(float deltaTime) {
 				// udp 통신 종료
 				StopUdpClient();
 				udpStarted = false;
+
+				gameManager->SetButtonValid(true);
 			}
 		}
 

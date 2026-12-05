@@ -16,6 +16,7 @@
 #pragma comment(lib, "ws2_32")
 
 class Room;
+class Session;
 
 constexpr uint16_t LOBBY_TCP_BEGIN = 1;
 constexpr uint16_t LOBBY_TCP_END = 50;
@@ -31,7 +32,8 @@ enum LobbyType : uint16_t {
 	CS_CONNECTED_ROOM_INFO_REQUEST,         // 클라이언트 → 서버 : 접속중인 방 정보 요청
     SC_CONNECTED_ROOM_INFO,                 // 서버 → 클라이언트 : 접속중인 방 정보 전송
 	CS_GAME_START_REQUEST, 				    // 클라이언트 → 서버 : 게임 시작 요청 
-	CS_READY_REQUEST                       // 클라이언트 → 서버 : 준비 상태 변경 요청
+	CS_READY_REQUEST,                       // 클라이언트 → 서버 : 준비 상태 변경 요청
+	CS_LEAVE_ROOM_REQUEST                  // 클라이언트 → 서버 : 방 나가기 요청
 };
 
 enum InGameTcpType : uint16_t {
@@ -97,6 +99,7 @@ struct ConnectedRoomInfo : PacketHeader {
     char hostName[32];              // 호스트 이름
 	char guestName[32];             // 게스트 이름
 	bool guestReady;                // 게스트 준비 여부
+	bool isHost;                    // 이 세션이 호스트인지 여부
 };
 
 //방 목록 패킷
@@ -143,7 +146,7 @@ static_assert(sizeof(ReadyRequestPacket) == 5, "ReadyRequestPacket 크기 확인
 static_assert(sizeof(RoomInfoPacket) == 68, "RoomInfoPacket 크기 확인");
 static_assert(sizeof(RequestPacket) == 4, "RequestPacket 크기 확인");
 static_assert(sizeof(JoinRoomRequestPacket) == 37, "JoinRoomRequestPacket 크기 확인");
-static_assert(sizeof(ConnectedRoomInfo) == 70, "ConnectedRoomInfo 크기 확인");
+static_assert(sizeof(ConnectedRoomInfo) == 71, "ConnectedRoomInfo 크기 확인");
 static_assert(sizeof(RequestPacket) == 4, "RequestPacket 크기 확인");
 
 // 패킷 ---------------------------------------------------------------------------------
@@ -354,6 +357,15 @@ inline bool SendJoinRoomRequest(SOCKET sock, const char* playerName, uint8_t roo
 	return SendTyped(sock, p);
 }
 
+//방 나가기 요청
+inline bool SendLeaveRoomRequest(SOCKET sock)
+{
+	RequestPacket p{};
+	p.size = sizeof(RequestPacket);
+	p.type = CS_LEAVE_ROOM_REQUEST;
+	return SendTyped(sock, p);
+}
+
 // 접속중인 방 정보 송신 요청
 inline bool SendConnectedRoomInfoRequest(SOCKET sock)
 {
@@ -386,7 +398,7 @@ inline bool SendGameStartRequest(SOCKET sock)
 }
 
 // 접속중인 방 정보 송신(코드는 Room.cpp에 있음)
-bool SendConnectedRoomInfo(SOCKET sock, Room* room);
+bool SendConnectedRoomInfo(SOCKET sock, Room* room, Session* session);
 
 //방 정보 송신(코드는 Room.cpp에 있음)
 bool SendRoomList(SOCKET sock, std::map<uint8_t, Room*> id2rooms);

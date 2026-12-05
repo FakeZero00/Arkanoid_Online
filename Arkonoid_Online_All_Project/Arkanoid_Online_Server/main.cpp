@@ -110,7 +110,7 @@ DWORD WINAPI SessionThread(LPVOID arg)
 				roomManager.id2rooms[room->GetId()] = room;
 
 				// 접속중인 방 정보 갱신을 위해 정보 송신
-				SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room);
+				SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room, s);
 			}
 			else printf("[세션 %d] RoomInfoPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 		}
@@ -127,9 +127,9 @@ DWORD WINAPI SessionThread(LPVOID arg)
 			Room* room = roomManager.session2rooms[s];
 			if (room) {
 				ConnectedRoomInfo pkt;
-				SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room);
+				SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room, room->GetSession(0));
 				Session* guestSession = room->GetSession(1);
-				if(guestSession) SendConnectedRoomInfo(guestSession->GetSocket(), room);
+				if(guestSession) SendConnectedRoomInfo(guestSession->GetSocket(), room, guestSession);
 			}
 			else printf("[세션 %d] 접속중인 방이 없음 → 무시\n", s->GetId());
 		}
@@ -152,15 +152,32 @@ DWORD WINAPI SessionThread(LPVOID arg)
 						printf("[세션 %d] %s 방 참가 성공: roomId=%u\n", s->GetId(), s->GetPlayerName(), pkt.roomId);
 
 						// 접속중인 방 정보 갱신을 위해 정보 송신
-						SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room);
+						SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room, room->GetSession(0));
 						Session* guestSession = room->GetSession(1);
-						if (guestSession) SendConnectedRoomInfo(guestSession->GetSocket(), room);
+						if (guestSession) SendConnectedRoomInfo(guestSession->GetSocket(), room, guestSession);
 					}
 					else printf("[세션 %d] 방 참가 실패: 방이 가득 찼거나 이미 참가한 세션\n", s->GetId());
 				}
 				else printf("[세션 %d] 방 참가 실패: roomId=%u에 해당하는 방이 없음\n", s->GetId(), pkt.roomId);
 			}
 			else printf("[세션 %d] JoinRoomRequestPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
+		}
+
+		// 방 나가기 요청 처리
+		else if (type == CS_LEAVE_ROOM_REQUEST) {
+			Room* room = roomManager.session2rooms[s];
+			if (room) {
+				if(room->Leave(s)) {
+					printf("[세션 %d] %s 방 나가기 성공: roomId=%u\n", s->GetId(), s->GetPlayerName(), room->GetId());
+					roomManager.session2rooms.erase(s);
+
+					if (room->GetSession(0) == nullptr && room->GetSession(1) == nullptr) {
+						printf("[방 %d] 방이 비어 삭제됨\n", room->GetId());
+						roomManager.DeleteRoom(room);
+					}
+				}
+			}
+			else printf("[세션 %d] 방 나가기 요청 실패: 방이 없음\n", s->GetId());
 		}
 
 		else if (type == CS_READY_REQUEST) {
@@ -173,9 +190,9 @@ DWORD WINAPI SessionThread(LPVOID arg)
 					printf("[세션 %d] 준비 상태 변경: %s → %s\n", s->GetId(), s->GetPlayerName(), pkt.isReady ? "준비" : "미준비");
 
 					// 접속중인 방 정보 갱신을 위해 정보 송신
-					SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room);
+					SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room, room->GetSession(0));
 					Session* guestSession = room->GetSession(1);
-					if (guestSession) SendConnectedRoomInfo(guestSession->GetSocket(), room);
+					if (guestSession) SendConnectedRoomInfo(guestSession->GetSocket(), room, guestSession);
 				}
 				else printf("[세션 %d] 준비 상태 변경 실패: 방이 없음\n", s->GetId());
 			}
@@ -210,6 +227,20 @@ DWORD WINAPI SessionThread(LPVOID arg)
 		}
 	}
 
+	if (roomManager.session2rooms.find(s) != roomManager.session2rooms.end()) {
+		Room* room = roomManager.session2rooms[s];
+		if (room) {
+			if (room->Leave(s)) {
+				printf("[세션 %d] %s 방 나가기 성공: roomId=%u\n", s->GetId(), s->GetPlayerName(), room->GetId());
+				roomManager.session2rooms.erase(s);
+
+				if (room->GetSession(0) == nullptr && room->GetSession(1) == nullptr) {
+					printf("[방 %d] 방이 비어 삭제됨\n", room->GetId());
+					roomManager.DeleteRoom(room);
+				}
+			}
+		}
+	}
 	printf("[세션 %d] 연결 끊김 (%s)\n", s->GetId(), n == 0 ? "정상 종료" : "오류 또는 비정상 패킷");
 
 	// 방에 이탈을 알림 (게임 중이면 상대 승리 처리, 시작 전 게스트면 자리 비움). Close 전에 호출

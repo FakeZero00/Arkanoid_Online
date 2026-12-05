@@ -31,6 +31,7 @@ public:
 
     // 동작 -----------------------------------------------------------------
     bool Join(Session* guest);              // 참가: Waiting이고 빈자리가 있을 때만 성공
+	bool Leave(Session* s);                 // 나가기: Playing/TimeUp이면 EndGame, Waiting이면 그냥 빠져나감
     void StartGame();                       // Waiting → Playing, 두 사람에게 SC_GAME_START, 타이머 스레드 시작
     void OnGameEvent(Session* from, GameEventPacket pkt);
     void OnLeave(Session* s);

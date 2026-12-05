@@ -23,7 +23,7 @@ void Default_Scene::LoadScene(AppContext& ctx) {
 	sceneLoader.LoadScene(ctx, "Default_Scene.json");
 
 	//XYZ Ãà »ý¼º
-	DrawAxis(ctx);
+	//DrawAxis(ctx);
 }
 
 void Default_Scene::DrawAxis(AppContext& ctx) {

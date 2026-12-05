@@ -148,6 +148,73 @@ bool Room::Join(Session* guest)
     return ok;
 }
 
+bool Room::Leave(Session* s)
+{
+	EnterCriticalSection(&cs);
+	int idx = IndexOf(s);
+	bool stopTimer = false;
+	if (state == RoomState::Playing || state == RoomState::TimeUp) {  // 확인과 변경을 같은 잠금 안에서 → 한 번만 종료
+		state = RoomState::Waiting;
+		stopTimer = true;
+		if (idx >= 0) {
+			sessions[1 - idx]->Send(MakeGameEnd(RESULT_WIN, REASON_OPP_LEFT,
+				states[1 - idx].score, states[idx].score));
+            if (idx == 0) {
+				printf("[방 %d] 호스트 세션 %d가 나감 → 세션 %d 승리\n", roomId, s->GetId(), sessions[1]->GetId());
+
+				// 호스트가 나가면 게스트를 호스트로 승격
+                sessions[0] = sessions[1];
+				sessions[1] = nullptr;
+
+				isReady[1] = false;
+            }
+            else if (idx == 1) {
+				printf("[방 %d] 게스트 세션 %d가 나감 → 세션 %d 승리\n", roomId, s->GetId(), sessions[0]->GetId());
+				sessions[1] = nullptr;
+				isReady[1] = false;
+            }
+            else {
+				printf("[방 %d] 세션 %d가 나감 → 방에 없던 세션\n", roomId, s->GetId());
+                LeaveCriticalSection(&cs);
+				return false;
+            }
+		}
+	}
+	else if (state == RoomState::Waiting) {
+        if (idx == 0) {
+            printf("[방 %d] 호스트 세션 %d가 나감\n", roomId, s->GetId());
+
+            // 호스트가 나가면 게스트를 호스트로 승격
+            sessions[0] = sessions[1];
+            sessions[1] = nullptr;
+
+            isReady[1] = false;
+        }
+        else if (idx == 1) {
+            printf("[방 %d] 게스트 세션 %d가 나감\n", roomId, s->GetId());
+            sessions[1] = nullptr;
+            isReady[1] = false;
+        }
+        else {
+            printf("[방 %d] 세션 %d가 나감\n", roomId, s->GetId());
+            LeaveCriticalSection(&cs);
+            return false;
+        }
+	}
+
+    // 점수 초기화
+    states[0] = PlayerGameState{};
+    states[1] = PlayerGameState{};
+	LeaveCriticalSection(&cs);
+
+	//양쪽에 방 정보 갱신을 위해 정보 송신
+    SendConnectedRoomInfo(s->GetSocket(), nullptr, s);
+	if (sessions[0]) SendConnectedRoomInfo(sessions[0]->GetSocket(), this, sessions[0]);
+
+	if (stopTimer) SetEvent(hStop);          // 모두 클리어로 끝나면 타이머를 바로 깨워서 종료 (시간 종료면 이미 끝나는 중이라 영향 없음)
+	return true;
+}
+
 void Room::StartGame()
 {
     uint32_t seed = (uint32_t)GetTickCount64() ^ ((uint32_t)rand() << 16);
@@ -246,7 +313,7 @@ void Room::EndGame(EndReason reason)
 {
     EnterCriticalSection(&cs);
     bool ok = (state == RoomState::Playing || state == RoomState::TimeUp);
-    if (ok) state = RoomState::Ended;
+    if (ok) state = RoomState::Waiting;
     Session* a  = sessions[0];
     Session* b  = sessions[1];
     uint32_t s0 = states[0].score, s1 = states[1].score;
@@ -335,7 +402,7 @@ void Room::OnLeave(Session* s)
     int idx = IndexOf(s);
     bool stopTimer = false;
     if (state == RoomState::Playing || state == RoomState::TimeUp) {  // 확인과 변경을 같은 잠금 안에서 → 한 번만 종료
-        state = RoomState::Ended;
+        state = RoomState::Waiting;
         stopTimer = true;
         if (idx >= 0) {
             opp = sessions[1 - idx];
@@ -359,11 +426,27 @@ void Room::OnLeave(Session* s)
 
 ////////////////////패킷용 함수//////////////////////////
 // 접속중인 방 정보 송신(코드는 Room.cpp에 있음)
-bool SendConnectedRoomInfo(SOCKET sock, Room* room)
+bool SendConnectedRoomInfo(SOCKET sock, Room* room, Session* session)
 {
     ConnectedRoomInfo p{};
     p.size = sizeof(ConnectedRoomInfo);
     p.type = SC_CONNECTED_ROOM_INFO;
+
+	
+
+	if (room == nullptr) {
+		p.isHost = false;
+		p.roomId = 0;
+		strncpy_s(p.hostName, "Not Connected", sizeof(p.hostName) - 1);
+		p.hostName[sizeof(p.hostName) - 1] = '\0';
+		strncpy_s(p.guestName, "Not Connected", sizeof(p.guestName) - 1);
+		p.guestName[sizeof(p.guestName) - 1] = '\0';
+		p.guestReady = false;
+		return SendTyped(sock, p);
+	}
+
+    if (session == room->GetSession(0)) p.isHost = true;
+    else p.isHost = false;
 
     p.roomId = room->GetId();
     strncpy_s(p.hostName, room->GetPlayerName(0), sizeof(p.hostName) - 1);
@@ -390,10 +473,12 @@ bool SendRoomList(SOCKET sock, std::map<uint8_t, Room*> id2rooms)
     p.size = sizeof(RoomListPacket);
     p.type = SC_ROOM_LIST;
     p.roomCount = static_cast<uint8_t>(id2rooms.size());
+    int count = 0;
     for (const auto& pair : id2rooms) {
-		p.roomID[pair.first] = pair.first;
-        strncpy_s(p.roomName[pair.first], pair.second->GetRoomName(), sizeof(p.roomName[pair.first]) - 1);
-        p.roomName[pair.first][sizeof(p.roomName[pair.first]) - 1] = '\0';
+		p.roomID[count] = pair.first;
+        strncpy_s(p.roomName[count++], pair.second->GetRoomName(), sizeof(p.roomName[count]) - 1);
+        p.roomName[count][sizeof(p.roomName[count]) - 1] = '\0';
+        count++;
     }
 
     return SendTyped(sock, p);

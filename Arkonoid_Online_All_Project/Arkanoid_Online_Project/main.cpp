@@ -39,6 +39,8 @@ map<string, Material*> materialChache;
 map<string, Texture*> textureChache;
 map<string, Font*> fontChache;
 
+GLFWwindow* window;
+
 ////////////////////////////////////////
 //윈도우 다이얼로그 관련 변수, 함수
 
@@ -53,7 +55,6 @@ CRITICAL_SECTION csRecv;		// ctx.recvBuffer · bufSize 임계영역 (수신 스�
 HANDLE hRecvThread;
 INT_PTR dlgWindow;
 HWND hdlgWindow;
-HWND hdlgRoomWindow;
 
 vector<uint8_t> roomIdList;		// 서버에서 받은 방 ID 목록
 unordered_map<uint8_t, string> id2rooms;	// 방 ID → 방 이름 (서버에서 받은 방 목록을 저장)
@@ -100,6 +101,8 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 			LeaveCriticalSection(&csRecv);
 		}
 	}
+
+	err_quit("서버와 연결이 끊어졌습니다.");
 
 	return 0;
 }
@@ -164,7 +167,7 @@ int main() {
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 	//윈도우 생성
-	GLFWwindow* window = glfwCreateWindow(screenSize.width, screenSize.height, "OpenGL Window", nullptr, nullptr);
+	window = glfwCreateWindow(screenSize.width, screenSize.height, "OpenGL Window", nullptr, nullptr);
 	if (!window) {
 		cerr << "윈도우 생성 실패" << endl;
 		glfwTerminate();
@@ -493,6 +496,9 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	switch (uMsg) {
 	case WM_INITDIALOG:
 		hdlgWindow = hDlg; // 대화상자 핸들을 전역 변수에 저장
+		EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON2), TRUE); // "접속" 버튼 활성화
+		EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), FALSE); // "접속 종료" 버튼 비활성화
+		EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), TRUE); // "방 만들기" 버튼 활성화
 		SendRefreshRequest(sock);	//처음 실행 시 방 목록 요청
 		return TRUE;
 	case WM_COMMAND:
@@ -503,7 +509,7 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 			SendRefreshRequest(sock);
 			return TRUE;
 
-		// "방 입장" 버튼 클릭
+		// "접속" 버튼 클릭
 		case IDC_BUTTON2:
 		{
 			int selIndex = SendDlgItemMessageA(hDlg, IDC_LIST2, LB_GETCURSEL, 0, 0);
@@ -517,6 +523,10 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 				// 방 입장 요청
 				currentRoomInfo.isHost = false;
 				SendJoinRoomRequest(sock, joinerName, selectedRoomId);
+
+				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON2), FALSE); // "접속" 버튼 비활성화
+				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), TRUE); // "접속 종료" 버튼 활성화
+				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), FALSE); // "방 만들기" 버튼 비활성화
 				return TRUE;
 			}
 			else {
@@ -525,6 +535,16 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 			return TRUE;
 		}
 
+		// "접속 종료" 버튼 클릭
+		case IDC_BUTTON3:
+			// 방 나가기 요청
+			currentRoomInfo.isHost = false;
+			SendLeaveRoomRequest(sock);
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON2), TRUE); // "접속" 버튼 활성화
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), FALSE); // "접속 종료" 버튼 비활성화
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), TRUE); // "방 만들기" 버튼 활성화
+			return TRUE;
+
 		// "방 만들기" 버튼 클릭
 		case IDC_BUTTON4:
 			HANDLE hThread = CreateThread(NULL, 0, RunRoomCreateDialogThread, NULL, 0, NULL);
@@ -532,6 +552,7 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		}
 		return FALSE;
 	case WM_CLOSE:
+		glfwSetWindowShouldClose(window, GLFW_TRUE);
 		EndDialog(hDlg, 0);
 		return TRUE;
 	}
@@ -559,6 +580,10 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 				SendRoomInfo(sock, roomName, playerName);
 				// 대화상자 닫기
 				EndDialog(hDlg, 0);
+
+				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON2), FALSE); // "접속" 버튼 비활성화
+				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), TRUE); // "접속 종료" 버튼 활성화
+				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), FALSE); // "방 만들기" 버튼 비활성화
 				return TRUE;
 			}
 

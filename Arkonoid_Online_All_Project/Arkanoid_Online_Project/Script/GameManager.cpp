@@ -38,6 +38,10 @@ void GameManager::Update(float deltaTime) {
 	buttonUIObj->SetisValid(buttonisValid);
 }
 
+UIButton* GameManager::GetButtonComp() {
+	return buttonUI;
+}
+
 void GameManager::SetCurrentTime(int time) {
 	currentTime = time;
 }
@@ -64,10 +68,6 @@ void GameManager::SetButtonValid(bool valid) {
 
 void GameManager::SetButtonText(const string text) {
 	buttonUIText->SetText(text);
-}
-
-UIButton* GameManager::GetButtonComp() {
-	return buttonUI;
 }
 
 Component* GameManager::CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects) {
