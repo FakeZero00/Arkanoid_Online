@@ -1,26 +1,18 @@
 ﻿#include "AllNetworkLib.h"
 #include "UdpRelay.h"
+#include "RoomManager.h"
 #include <iostream>
 #include <map>
 #include <vector>
 
 #define SERVERPORT 9090
 
-std::map<char*, Session*> ip2session;
-std::map<Session*, char*> session2ip;
-std::map<Session*, Room*> session2rooms;
-std::map<char*, Room*> name2rooms;
-std::map<uint8_t, Room*> id2rooms;
-
-CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
-int roomIdCounter = 0;
+//방 관리자
+RoomManager roomManager;
 
 DWORD WINAPI SessionThread(LPVOID arg);
 
 int main() {
-	//카운터 임계 영역 초기화
-	InitializeCriticalSection(&csRoomIdCounter);
-
 	int retval;
 
 	//윈속 초기화
@@ -77,10 +69,9 @@ int main() {
 		std::cout << "[TCP 서버] 클라이언트 접속: IP 주소=" << addr << ", 포트=" << ntohs(clientaddr.sin_port) << std::endl;
 
 		// 세션 생성 및 스레드 시작
-		Session* session = new Session();
+		Session* session = roomManager.CreateSession();
 		session->SetSocket(client_sock);
-		ip2session[addr] = session;
-		session2ip[session] = addr;
+		roomManager.ip2session[addr] = session;
 		HANDLE h = CreateThread(NULL, 0, SessionThread, session, 0, NULL);
 		if (h) CloseHandle(h);
 	}
@@ -89,8 +80,6 @@ int main() {
 	closesocket(listen_sock);
 	WSACleanup();
 	
-	//임계 영역 해제
-	DeleteCriticalSection(&csRoomIdCounter);
 	return 0;
 }
 
@@ -114,11 +103,11 @@ DWORD WINAPI SessionThread(LPVOID arg)
 				s->GetPlayerName()[sizeof(pkt.playerName) - 1] = '\0';
 
 				// 방 생성 및 세션-방 매핑
-				Room* room = new Room(s);
+				Room* room = roomManager.CreateRoom(s);
 				strncpy(room->GetRoomName(), pkt.roomName, sizeof(pkt.roomName) - 1);
 				room->GetRoomName()[sizeof(pkt.roomName) - 1] = '\0';
-				session2rooms[s] = room;
-				id2rooms[room->GetId()] = room;
+				roomManager.session2rooms[s] = room;
+				roomManager.id2rooms[room->GetId()] = room;
 
 				// 접속중인 방 정보 갱신을 위해 정보 송신
 				SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room);
@@ -129,13 +118,13 @@ DWORD WINAPI SessionThread(LPVOID arg)
 		// 방 목록 새로고침 요청 처리
 		else if (type == CS_REFRESH_REQUEST) {
 			printf("[세션 %d] 방 목록 새로고침 요청\n", s->GetId());
-			SendRoomList(s->GetSocket(), id2rooms);
+			SendRoomList(s->GetSocket(), roomManager.id2rooms);
 		}
 
 		// 접속중인 방 정보 요청 처리
 		else if (type == CS_CONNECTED_ROOM_INFO_REQUEST) {
 			printf("[세션 %d] 접속중인 방 정보 요청\n", s->GetId());
-			Room* room = session2rooms[s];
+			Room* room = roomManager.session2rooms[s];
 			if (room) {
 				ConnectedRoomInfo pkt;
 				SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room);
@@ -155,11 +144,11 @@ DWORD WINAPI SessionThread(LPVOID arg)
 				s->GetPlayerName()[sizeof(pkt.playerName) - 1] = '\0';
 
 				// 방 참가 처리
-				auto it = id2rooms.find(pkt.roomId);
-				if (it != id2rooms.end()) {
+				auto it = roomManager.id2rooms.find(pkt.roomId);
+				if (it != roomManager.id2rooms.end()) {
 					Room* room = it->second;
 					if (room->Join(s)) {
-						session2rooms[s] = room;
+						roomManager.session2rooms[s] = room;
 						printf("[세션 %d] %s 방 참가 성공: roomId=%u\n", s->GetId(), s->GetPlayerName(), pkt.roomId);
 
 						// 접속중인 방 정보 갱신을 위해 정보 송신
@@ -177,7 +166,7 @@ DWORD WINAPI SessionThread(LPVOID arg)
 		else if (type == CS_READY_REQUEST) {
 			ReadyRequestPacket pkt;
 			if (ReadTyped(buf, n, pkt)) {
-				Room* room = session2rooms[s];
+				Room* room = roomManager.session2rooms[s];
 				if (room) {
 					int idx = (room->GetSession(0) == s) ? 0 : 1;
 					room->SetIsReady(idx, pkt.isReady);
@@ -195,7 +184,7 @@ DWORD WINAPI SessionThread(LPVOID arg)
 
 		//게임 시작 요청 처리
 		else if (type == CS_GAME_START_REQUEST) {
-			Room* room = session2rooms[s];
+			Room* room = roomManager.session2rooms[s];
 			if (room) {
 				if (room->GetSession(0) == s) {
 					room->StartGame();
@@ -209,8 +198,8 @@ DWORD WINAPI SessionThread(LPVOID arg)
 		// 인게임 이벤트 처리: Room이 검사 · 점수 반영 후 상대에게 SC_OPP_EVENT로 중계
 		else if (type == CS_GAME_EVENT) {
 			GameEventPacket pkt;
-			auto it = session2rooms.find(s);     // [] 대신 find: 방이 없는 세션을 map에 추가하지 않음
-			Room* room = (it != session2rooms.end()) ? it->second : nullptr;
+			auto it = roomManager.session2rooms.find(s);     // [] 대신 find: 방이 없는 세션을 map에 추가하지 않음
+			Room* room = (it != roomManager.session2rooms.end()) ? it->second : nullptr;
 			if (!room) printf("[세션 %d] 방이 없는데 CS_GAME_EVENT → 무시\n", s->GetId());
 			else if (ReadTyped(buf, n, pkt)) room->OnGameEvent(s, pkt);
 			else printf("[세션 %d] CS_GAME_EVENT 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
@@ -224,8 +213,8 @@ DWORD WINAPI SessionThread(LPVOID arg)
 	printf("[세션 %d] 연결 끊김 (%s)\n", s->GetId(), n == 0 ? "정상 종료" : "오류 또는 비정상 패킷");
 
 	// 방에 이탈을 알림 (게임 중이면 상대 승리 처리, 시작 전 게스트면 자리 비움). Close 전에 호출
-	auto it = session2rooms.find(s);
-	if (it != session2rooms.end() && it->second) it->second->OnLeave(s);
+	auto it = roomManager.session2rooms.find(s);
+	if (it != roomManager.session2rooms.end() && it->second) it->second->OnLeave(s);
 
 	s->Close();
 	// 상대 스레드가 아직 이 Session을 가리킬 수 있어서 테스트 서버에서는 delete 하지 않음

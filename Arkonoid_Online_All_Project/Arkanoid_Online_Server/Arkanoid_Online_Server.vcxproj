@@ -48,7 +48,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
@@ -71,10 +71,10 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <IncludePath>..\Network;$(IncludePath)</IncludePath>
+    <IncludePath>..\Network;Utility;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <IncludePath>..\Network;$(IncludePath)</IncludePath>
+    <IncludePath>..\Network;Utility;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -148,6 +148,7 @@
     <ClCompile Include="..\Network\Room.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="UdpRelay.cpp" />
+    <ClCompile Include="Utility\RoomManager.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Network\AllNetworkLib.h" />
@@ -159,6 +160,7 @@
     <ClInclude Include="..\Network\Room.h" />
     <ClInclude Include="..\Network\RoomState.h" />
     <ClInclude Include="..\Network\Session.h" />
+    <ClInclude Include="Utility\RoomManager.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

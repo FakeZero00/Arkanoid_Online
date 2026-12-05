@@ -24,7 +24,7 @@ inline constexpr const char* EVENT_NAME[EVENT_COUNT] = {
 // 상태를 바꾸는 판단(확인 + 변경)은 반드시 Room 안의 함수에서 잠금 하나로 처리
 class Room {
 public:
-    explicit Room(Session* host);           // 방 개설: sessions[0] = 호스트, Waiting
+    explicit Room(Session* host, int id);           // 방 개설: sessions[0] = 호스트, Waiting
     ~Room();                                // 타이머 스레드가 끝날 때까지 기다린 뒤 정리
     Room(const Room&) = delete;             // 복사 금지 (잠금 · 세션 포인터가 둘로 갈라짐)
     Room& operator=(const Room&) = delete;

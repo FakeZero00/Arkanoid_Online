@@ -13,7 +13,7 @@ private:
     CRITICAL_SECTION sendLock;          // 같은 소켓에 두 스레드가 동시에 send 하지 않도록
 
 public:
-    Session() { InitializeCriticalSection(&sendLock); }
+    Session(int id) : id(id) { InitializeCriticalSection(&sendLock); }
     ~Session() { DeleteCriticalSection(&sendLock); }
 
     // 게터 함수

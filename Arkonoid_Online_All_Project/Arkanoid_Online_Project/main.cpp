@@ -48,10 +48,6 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND, UINT, WPARAM, LPARAM);
 
 ////////////////////////////////////////
 //네트워크 변수
-//사용안함 나중에 정리 필요
-CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
-int roomIdCounter = 0;
-
 SOCKET sock;
 CRITICAL_SECTION csRecv;		// ctx.recvBuffer · bufSize 임계영역 (수신 스레드가 넣고 NetworkManager가 꺼냄)
 HANDLE hRecvThread;
@@ -75,13 +71,8 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 	while ((n = RecvPacket(sock, buf, sizeof(buf))) > 0) {
 		uint16_t type = PeekType(buf);
 
-		array<char, MAX_PACKET_SIZE> arrayBuf;
-		std::copy(std::begin(buf), std::end(buf), arrayBuf.begin());
-		EnterCriticalSection(&csRecv);	// 메인 스레드(NetworkManager)가 동시에 꺼낼 수 있으므로 임계영역
-		ctx->recvBuffer.push_back(arrayBuf);
-		ctx->bufSize.push_back(n);
-		LeaveCriticalSection(&csRecv);
-
+		//다이얼로그에서 처리해야하는 패킷은 여기서 처리하고
+		//스크립트에서 처리해야하는 패킷은 ctx->recvBuffer에 넣어 스크립트에서 처리하도록 한다.
 		if (type == SC_ROOM_LIST) {
 			SendDlgItemMessageA(hdlgWindow, IDC_LIST2, LB_RESETCONTENT, 0, 0);
 			roomIdList.clear();
@@ -100,7 +91,14 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 				cout << "방 목록을 받았습니다." << endl;
 			}
 		}
-		// 방 목록 외의 패킷은 위에서 이미 큐에 넣었으므로 여기서 다시 넣지 않음 (중복 처리 방지)
+		else {
+			array<char, MAX_PACKET_SIZE> arrayBuf;
+			std::copy(std::begin(buf), std::end(buf), arrayBuf.begin());
+			EnterCriticalSection(&csRecv);
+			ctx->recvBuffer.push_back(arrayBuf);
+			ctx->bufSize.push_back(n);
+			LeaveCriticalSection(&csRecv);
+		}
 	}
 
 	return 0;

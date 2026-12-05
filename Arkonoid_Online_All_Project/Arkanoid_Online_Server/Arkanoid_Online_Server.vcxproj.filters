@@ -22,6 +22,15 @@
     <Filter Include="Network\Source">
       <UniqueIdentifier>{7340bd14-f698-4024-b082-158e85495998}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Utility">
+      <UniqueIdentifier>{9fb6344d-f7b8-4be0-ae26-eb29b748f731}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Utility\Header">
+      <UniqueIdentifier>{2d901088-dda0-4c46-8e90-4afa94c5c6b4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Utility\Source">
+      <UniqueIdentifier>{8cbea907-5630-4265-84a4-05d8e62088c4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -32,6 +41,9 @@
     </ClCompile>
     <ClCompile Include="..\Network\Room.cpp">
       <Filter>Network\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Utility\RoomManager.cpp">
+      <Filter>Utility\Source</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -61,6 +73,9 @@
     </ClInclude>
     <ClInclude Include="..\Network\AllNetworkLib.h">
       <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="Utility\RoomManager.h">
+      <Filter>Utility\Header</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

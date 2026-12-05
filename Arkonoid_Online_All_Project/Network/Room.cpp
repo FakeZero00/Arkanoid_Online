@@ -1,9 +1,6 @@
 ﻿#include "Room.h"
 #include <map>
 
-extern CRITICAL_SECTION csRoomIdCounter; // roomIdCounter를 보호하는 전역 크리티컬 섹션
-extern int roomIdCounter;
-
 // 이벤트 검사 · 반영 (Room.cpp 안에서만 사용) -----------------------------------------
 namespace {
 
@@ -53,15 +50,12 @@ void ApplyEvent(PlayerGameState& st, const GameEventPacket& p)
 } // namespace
 
 // 생성 · 소멸 ----------------------------------------------------------------------
-Room::Room(Session* host)
+Room::Room(Session* host, int id)
 {
     InitializeCriticalSection(&cs);
     hStop = CreateEvent(nullptr, TRUE, FALSE, nullptr);     // 수동 리셋: 한 번 켜면 계속 켜짐
     sessions[0] = host;
-
-    EnterCriticalSection(&csRoomIdCounter);
-	roomId = roomIdCounter++; // 고유한 roomId 할당
-    LeaveCriticalSection(&csRoomIdCounter);
+    roomId = id;
 }
 
 Room::~Room()
