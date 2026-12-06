@@ -119,6 +119,7 @@ void NetworkManager::Update(float deltaTime) {
 				StopUdpClient();
 				udpStarted = false;
 
+				gameManager->SetCurrentTime(60);
 				gameManager->SetButtonValid(true);
 			}
 		}

@@ -30,6 +30,13 @@ void BallController::Update(float deltaTime)
 	else {
 		tr->Translate(velocity.x * deltaTime, velocity.y * deltaTime, 0.0f);
 	}
+
+	if (tr->position.y < BousTf->position.y - 5.0f) {
+		isCatched = true;
+		speed = 15.0f;
+		velocity = vec3(speed, 0.0f, 0.0f);
+		tr->SetLocalPosition(BousTf->position.x, BousTf->position.y + 1.7f, 0.0f);
+	}
 }
 
 void BallController::OnTriggerEnter(Object* other) {
@@ -68,7 +75,10 @@ Component* BallController::CreateFromJson(Object* obj, const json& props, const 
 {
 	BallController* ballController = obj->AddComponent<BallController>();
 
-	if (props.contains("BousName")) ballController->BousName = props["BousName"];
+	if (props.contains("BousName")) {
+		ballController->BousName = props["BousName"];
+		ballController->BousTf = spawnedObjects.at(ballController->BousName)->GetComponent<Transform>();
+	}
 	if (props.contains("WallColLName")) ballController->WallColLName = props["WallColLName"];
 	if (props.contains("WallColRName")) ballController->WallColRName = props["WallColRName"];
 	if (props.contains("WallColTName")) ballController->WallColTName = props["WallColTName"];
