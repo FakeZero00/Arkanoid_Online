@@ -1,6 +1,8 @@
 #include "GameManager.h"
 #include "AllNetworkLib.h"
 #include "NetworkManager.h"
+#include <iomanip>
+#include <sstream>
 
 extern SOCKET sock;
 
@@ -11,6 +13,8 @@ void GameManager::Start() {
 
 	player1NameText = player1NameObj->GetComponent<UIText>();
 	player2NameText = player2NameObj->GetComponent<UIText>();
+	player1ScoreText = player1ScoreObj->GetComponent<UIText>();
+	player2ScoreText = player2ScoreObj->GetComponent<UIText>();
 
 	buttonUI = buttonUIObj->GetComponent<UIButton>();
 	buttonUIText = buttonUIObj->GetComponent<UIText>();
@@ -34,6 +38,14 @@ void GameManager::Update(float deltaTime) {
 	playerRootObj->SetisValid(player1isValid);
 	oponentRootObj->SetisValid(player2isValid);
 
+	std::ostringstream oss;
+	oss << std::setw(maxScoreDigit) << std::setfill('0') << player1Score;
+	player1ScoreText->SetText(oss.str());
+
+	oss.str("");
+	oss.clear();
+	oss << std::setw(maxScoreDigit) << std::setfill('0') << player2Score;
+	player2ScoreText->SetText(oss.str());
 
 	buttonUIObj->SetisValid(buttonisValid);
 }
@@ -70,6 +82,14 @@ void GameManager::SetButtonText(const string text) {
 	buttonUIText->SetText(text);
 }
 
+void GameManager::SetPlayer1Score(int score) {
+	player1Score = score;
+}
+
+void GameManager::SetPlayer2Score(int score) {
+	player2Score = score;
+}
+
 Component* GameManager::CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects) {
 	GameManager* script = obj->AddComponent<GameManager>();
 	
@@ -79,6 +99,8 @@ Component* GameManager::CreateFromJson(Object* obj, const json& props, const map
 	if (props.contains("oponentRootObj")) script->oponentRootObj = spawnedObjects.at(props["oponentRootObj"]);
 	if (props.contains("player1NameObj")) script->player1NameObj = spawnedObjects.at(props["player1NameObj"]);
 	if (props.contains("player2NameObj")) script->player2NameObj = spawnedObjects.at(props["player2NameObj"]);
+	if (props.contains("player1ScoreObj")) script->player1ScoreObj = spawnedObjects.at(props["player1ScoreObj"]);
+	if (props.contains("player2ScoreObj")) script->player2ScoreObj = spawnedObjects.at(props["player2ScoreObj"]);
 	if (props.contains("buttonUIObj")) script->buttonUIObj = spawnedObjects.at(props["buttonUIObj"]);
 
 	return script;

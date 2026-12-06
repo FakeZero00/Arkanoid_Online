@@ -19,6 +19,11 @@ private:
 	Object* player2NameObj;
 	UIText* player2NameText;
 
+	Object* player1ScoreObj;
+	UIText* player1ScoreText;
+	Object* player2ScoreObj;
+	UIText* player2ScoreText;
+
 	Object* buttonUIObj;
 	UIButton* buttonUI;
 	UIText* buttonUIText;
@@ -32,7 +37,12 @@ private:
 	string player1Name = "Not Connected";
 	string player2Name = "Not Connected";
 
+	int player1Score = 0;
+	int player2Score = 0;
+
 	bool buttonisValid = false;
+
+	int maxScoreDigit = 6; // 점수 표시 자리수
 
 public:
 	void Start() override;
@@ -45,6 +55,8 @@ public:
 	void SetPlayer2Valid(bool valid);
 	void SetButtonValid(bool valid);
 	void SetButtonText(const string text);
+	void SetPlayer1Score(int score);
+	void SetPlayer2Score(int score);
 	UIButton* GetButtonComp();
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);

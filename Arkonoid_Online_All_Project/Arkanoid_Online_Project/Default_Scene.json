@@ -82,6 +82,8 @@
 			"oponentRootObj": "Opponent_Root",
 			"player1NameObj": "Player1_Name_Text",
 			"player2NameObj": "Player2_Name_Text",
+			"player1ScoreObj": "Player1_Score_Text",
+			"player2ScoreObj": "Player2_Score_Text",
 			"buttonUIObj": "GameStart_Button"
           }
         }
@@ -126,9 +128,21 @@
           "properties": {
             "font": "PixeloidSans",
 			"text": "<-Score:",
-			"fontSize": 30.0,
+			"fontSize": 35.0,
 			"alignment": "Center",
 			"position": [ 800.0, 650.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        },
+		{
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Score:->",
+			"fontSize": 35.0,
+			"alignment": "Center",
+			"position": [ 800.0, 550.0 ],
 			"color": [ 1.0, 1.0, 1.0, 1.0 ],
 			"layer": 0
           }
@@ -246,6 +260,30 @@
 			"fontSize": 30.0,
 			"alignment": "Left",
 			"position": [ 130.0, 800.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Player1_Score_Text",
+      "parent": "Player_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "00000",
+			"fontSize": 30.0,
+			"alignment": "Center",
+			"position": [ 800.0, 620.0 ],
 			"color": [ 1.0, 1.0, 1.0, 1.0 ],
 			"layer": 0
           }
@@ -517,6 +555,30 @@
 			"fontSize": 30.0,
 			"alignment": "Right",
 			"position": [ 1470.0, 800.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Player2_Score_Text",
+      "parent": "Opponent_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "00000",
+			"fontSize": 30.0,
+			"alignment": "Center",
+			"position": [ 800.0, 520.0 ],
 			"color": [ 1.0, 1.0, 1.0, 1.0 ],
 			"layer": 0
           }

@@ -121,6 +121,8 @@ void NetworkManager::Update(float deltaTime) {
 
 				gameManager->SetCurrentTime(60);
 				gameManager->SetButtonValid(true);
+				gameManager->SetPlayer1Score(0);
+				gameManager->SetPlayer2Score(0);
 			}
 		}
 
