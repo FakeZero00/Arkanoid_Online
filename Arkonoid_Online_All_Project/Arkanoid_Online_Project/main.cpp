@@ -518,6 +518,11 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 				GetDlgItemTextA(hDlg, IDC_EDIT1, joinerName, sizeof(joinerName));
 				joinerName[sizeof(joinerName) - 1] = '\0'; // 안전하게 null-terminate
 
+				if (strlen(joinerName) == 0) {
+					MessageBoxA(hDlg, "플레이어 이름을 입력하세요.", "오류", MB_OK | MB_ICONERROR);
+					return TRUE;
+				}
+
 				uint8_t selectedRoomId = roomIdList[selIndex];
 				cout << "선택된 방 ID: " << (int)selectedRoomId << endl;
 				// 방 입장 요청
@@ -530,7 +535,7 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 				return TRUE;
 			}
 			else {
-				cout << "선택된 방이 없습니다." << endl;
+				MessageBoxA(hDlg, "방을 선택하세요.", "오류", MB_OK | MB_ICONERROR);
 			}
 			return TRUE;
 		}
@@ -547,6 +552,9 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 		// "방 만들기" 버튼 클릭
 		case IDC_BUTTON4:
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON2), FALSE); // "접속" 버튼 활성화
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), FALSE); // "접속 종료" 버튼 비활성화
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), FALSE); // "방 만들기" 버튼 활성화
 			HANDLE hThread = CreateThread(NULL, 0, RunRoomCreateDialogThread, NULL, 0, NULL);
 			return TRUE;
 		}
@@ -574,6 +582,12 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 				char playerName[32];
 				GetDlgItemTextA(hDlg, IDC_EDIT1, roomName, sizeof(roomName));
 				GetDlgItemTextA(hDlg, IDC_EDIT2, playerName, sizeof(playerName));
+
+				if (strlen(roomName) == 0 || strlen(playerName) == 0) {
+					MessageBoxA(hDlg, "방 이름과 플레이어 이름을 입력하세요.", "오류", MB_OK | MB_ICONERROR);
+					return TRUE;
+				}
+
 				// 방 생성 로직 추가 (예: 서버에 방 생성 요청)
 				std::cout << "방 생성 요청: 이름=" << roomName << ", 플레이어 이름=" << playerName << std::endl;
 				currentRoomInfo.isHost = true;
@@ -588,6 +602,9 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 			}
 
 			case(IDC_BUTTON2): // 취소 버튼
+				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON2), TRUE); // "접속" 버튼 활성화
+				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), FALSE); // "접속 종료" 버튼 비활성화
+				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), TRUE); // "방 만들기" 버튼 활성화
 				EndDialog(hDlg, 0);
 				return TRUE;
 		}
