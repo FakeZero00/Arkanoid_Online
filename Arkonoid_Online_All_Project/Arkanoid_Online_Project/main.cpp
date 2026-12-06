@@ -490,6 +490,22 @@ int main() {
 	return 0;
 }
 
+// 문자열 확인
+bool IsValidAsciiText(const char* str, bool allowSpace = false)
+{
+	if (str == nullptr || str[0] == '\0') return false;
+
+	unsigned char minAscii = allowSpace ? 32 : 33; // 32: 공백(' '), 33: '!'
+
+	for (int i = 0; str[i] != '\0'; ++i) {
+		unsigned char c = static_cast<unsigned char>(str[i]);
+		if (c < minAscii || c > 126) { // 126: '~'
+			return false; // 한글(128 이상), 제어 문자(0~31), DEL(127) 차단
+		}
+	}
+	return true;
+}
+
 // 대화상자 프로시저
 INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -520,6 +536,11 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 				if (strlen(joinerName) == 0) {
 					MessageBoxA(hDlg, "플레이어 이름을 입력하세요.", "오류", MB_OK | MB_ICONERROR);
+					return TRUE;
+				}
+
+				if (IsValidAsciiText(joinerName, true) == false) {
+					MessageBoxA(hDlg, "플레이어 이름은 영문과 숫자, 특수문자만 사용할 수 있습니다.", "오류", MB_OK | MB_ICONERROR);
 					return TRUE;
 				}
 
@@ -585,6 +606,11 @@ INT_PTR CALLBACK RoomCreateDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 
 				if (strlen(roomName) == 0 || strlen(playerName) == 0) {
 					MessageBoxA(hDlg, "방 이름과 플레이어 이름을 입력하세요.", "오류", MB_OK | MB_ICONERROR);
+					return TRUE;
+				}
+
+				if (IsValidAsciiText(playerName, true) == false) {
+					MessageBoxA(hDlg, "플레이어 이름은 영문과 숫자, 특수문자만 사용할 수 있습니다.", "오류", MB_OK | MB_ICONERROR);
 					return TRUE;
 				}
 

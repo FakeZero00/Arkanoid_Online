@@ -39,6 +39,7 @@ void GameManager::Update(float deltaTime) {
 	oponentRootObj->SetisValid(player2isValid);
 
 	std::ostringstream oss;
+	oss.imbue(std::locale::classic()); // 천 단위 쉼표 비활성화
 	oss << std::setw(maxScoreDigit) << std::setfill('0') << player1Score;
 	player1ScoreText->SetText(oss.str());
 
@@ -86,8 +87,16 @@ void GameManager::SetPlayer1Score(int score) {
 	player1Score = score;
 }
 
+int GameManager::GetPlayer1Score() {
+	return player1Score;
+}
+
 void GameManager::SetPlayer2Score(int score) {
 	player2Score = score;
+}
+
+int GameManager::GetPlayer2Score() {
+	return player2Score;
 }
 
 Component* GameManager::CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects) {

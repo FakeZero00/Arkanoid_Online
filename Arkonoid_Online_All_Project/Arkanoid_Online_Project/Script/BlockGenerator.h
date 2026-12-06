@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "Component.h"
 #include "../AllComponent.h"
+#include "GameManager.h"
 
 class BlockGenerator : public Component {
 private:
@@ -11,6 +12,9 @@ private:
 
 	static constexpr int MAX_BLOCKS = 66;	// 스테이지 1 (6줄 x 11칸). 서버 BLOCK_COUNT와 같아야 함
 	Object* blocks[MAX_BLOCKS] = {};		// 블록 번호 → 블록. 상대 판에서 받은 번호로 블록을 찾는 데 사용
+
+	Object* gameManagerObj;
+	GameManager* gameManager;
 
 public:
 	void Start() override;

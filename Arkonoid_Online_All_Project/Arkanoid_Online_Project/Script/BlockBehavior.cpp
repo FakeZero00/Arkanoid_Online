@@ -13,9 +13,10 @@ void BlockBehavior::OnTriggerEnter(Object* other)
 		int maxHp = (color == "Silver") ? 2 : 1;
 		if (hitCount >= maxHp) {
 			broken = true;
+			int point = (color == "Silver") ? BLOCK_SCORE_SILVER : BLOCK_SCORE_NORMAL;
 			// 깨질 때는 BLOCK_BROKEN 하나만 보냄 (상대 화면은 이것만 보고 블록을 지움)
-			NetworkManager::SendBlockBroken((uint16_t)blockIndex,
-				(color == "Silver") ? BLOCK_SCORE_SILVER : BLOCK_SCORE_NORMAL);
+			NetworkManager::SendBlockBroken((uint16_t)blockIndex, point);
+			gameManager->SetPlayer1Score(gameManager->GetPlayer1Score() + point);
 			gameObject->Destroy();
 		}
 		else {

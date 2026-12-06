@@ -61,6 +61,8 @@ void NetworkManager::Update(float deltaTime) {
 				// udp 통신 시작
 				ctx->udpStartRequested = true;
 			}
+			gameManager->SetPlayer1Score(0);
+			gameManager->SetPlayer2Score(0);
 		}
 
 		else if (type == SC_CONNECTED_ROOM_INFO) {
@@ -121,8 +123,6 @@ void NetworkManager::Update(float deltaTime) {
 
 				gameManager->SetCurrentTime(60);
 				gameManager->SetButtonValid(true);
-				gameManager->SetPlayer1Score(0);
-				gameManager->SetPlayer2Score(0);
 			}
 		}
 
@@ -137,6 +137,7 @@ void NetworkManager::Update(float deltaTime) {
 			}
 			else if (pkt.event == BLOCK_BROKEN && oppBlockGen) {
 				oppBlockGen->BreakBlock(pkt.arg16);
+				gameManager->SetPlayer2Score(pkt.score);
 			}
 		}
 

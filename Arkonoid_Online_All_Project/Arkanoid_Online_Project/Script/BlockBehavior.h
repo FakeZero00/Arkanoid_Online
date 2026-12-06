@@ -2,11 +2,14 @@
 #include "Component.h"
 #include "../AllComponent.h"
 #include <string>
+#include "GameManager.h"
 
 class InputManager;
 
 class BlockBehavior : public Component {
 private:
+	GameManager* gameManager;
+
 	string color;
 	int hitCount = 0;
 	int blockIndex = 0;		// 스테이지 안의 블록 번호 (줄 * 11 + 칸). 상대 화면에서 같은 블록을 찾는 데 사용
@@ -17,8 +20,8 @@ private:
 
 public:
 	BlockBehavior() = default;
-	BlockBehavior(string& color, string& ballName, int blockIndex = 0, bool isLocal = true)
-		: color(color), blockIndex(blockIndex), isLocal(isLocal), BallName(ballName) {}
+	BlockBehavior(string& color, string& ballName, int blockIndex = 0, bool isLocal = true, GameManager* gameManager = nullptr)
+		: color(color), blockIndex(blockIndex), isLocal(isLocal), BallName(ballName), gameManager(gameManager) {}
 
 	void OnTriggerEnter(Object* other) override;
 

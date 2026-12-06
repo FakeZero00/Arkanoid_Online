@@ -56,7 +56,9 @@ public:
 	void SetButtonValid(bool valid);
 	void SetButtonText(const string text);
 	void SetPlayer1Score(int score);
+	int GetPlayer1Score();
 	void SetPlayer2Score(int score);
+	int GetPlayer2Score();
 	UIButton* GetButtonComp();
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
