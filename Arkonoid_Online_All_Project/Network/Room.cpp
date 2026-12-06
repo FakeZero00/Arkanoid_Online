@@ -1,5 +1,8 @@
 ﻿#include "Room.h"
 #include <map>
+#ifdef ARKANOID_SERVER
+#include "UdpRelay.h"
+#endif
 
 // 이벤트 검사 · 반영 (Room.cpp 안에서만 사용) -----------------------------------------
 namespace {
@@ -155,6 +158,9 @@ bool Room::Leave(Session* s)
 	bool stopTimer = false;
 	if (state == RoomState::Playing || state == RoomState::TimeUp) {  // 확인과 변경을 같은 잠금 안에서 → 한 번만 종료
 		state = RoomState::Waiting;
+#ifdef ARKANOID_SERVER
+		ResetUdpPlayers(roomId);
+#endif
 		stopTimer = true;
 		if (idx >= 0) {
 			sessions[1 - idx]->Send(MakeGameEnd(RESULT_WIN, REASON_OPP_LEFT,
@@ -313,7 +319,12 @@ void Room::EndGame(EndReason reason)
 {
     EnterCriticalSection(&cs);
     bool ok = (state == RoomState::Playing || state == RoomState::TimeUp);
-    if (ok) state = RoomState::Waiting;
+    if (ok) {
+        state = RoomState::Waiting;
+#ifdef ARKANOID_SERVER
+        ResetUdpPlayers(roomId);
+#endif
+    }
     Session* a  = sessions[0];
     Session* b  = sessions[1];
     uint32_t s0 = states[0].score, s1 = states[1].score;
@@ -403,6 +414,9 @@ void Room::OnLeave(Session* s)
     bool stopTimer = false;
     if (state == RoomState::Playing || state == RoomState::TimeUp) {  // 확인과 변경을 같은 잠금 안에서 → 한 번만 종료
         state = RoomState::Waiting;
+#ifdef ARKANOID_SERVER
+        ResetUdpPlayers(roomId);
+#endif
         stopTimer = true;
         if (idx >= 0) {
             opp = sessions[1 - idx];

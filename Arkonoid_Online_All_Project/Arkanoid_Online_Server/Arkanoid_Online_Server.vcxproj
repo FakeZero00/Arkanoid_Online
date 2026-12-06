@@ -145,7 +145,10 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\Network\Room.cpp" />
+    <ClCompile Include="..\Network\Room.cpp">
+      <PreprocessorDefinitions>ARKANOID_SERVER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="UdpRelay.cpp" />
     <ClCompile Include="Utility\RoomManager.cpp" />

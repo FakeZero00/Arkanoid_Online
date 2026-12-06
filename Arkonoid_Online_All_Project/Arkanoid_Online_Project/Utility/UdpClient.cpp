@@ -27,6 +27,7 @@ HANDLE sendThread = nullptr;
 HANDLE receiveThread = nullptr;
 std::mutex queueMutex;
 std::queue<udp::PositionPacket> pendingPositions;
+std::uint32_t udpRoomId = 0;
 std::uint32_t bousId = 0;
 std::uint32_t ballId = 0;
 Transform* remoteBous = nullptr;
@@ -79,7 +80,8 @@ DWORD WINAPI receiveRemotePositions(LPVOID) {
         if (bytes == SOCKET_ERROR) continue;
 
         udp::Position position{};
-        if (bytes != static_cast<int>(sizeof(packet)) || !decodePosition(packet, position)) continue;
+        if (bytes != static_cast<int>(sizeof(packet)) || !decodePosition(packet, position) ||
+            position.roomId != udpRoomId) continue;
 
         std::lock_guard<std::mutex> lock(positionMutex);
         Transform* remote;
@@ -166,6 +168,7 @@ bool StartUdpClient(const char* serverIp, const udp::Position& locallBous, std::
     ballId = localBallId;
     remoteBous = opponentBous;
     remoteBall = opponentBall;
+    udpRoomId = locallBous.roomId;
     initialBousPacket = udp::encodePosition(locallBous);
 
     // reserve and fill map
@@ -189,5 +192,5 @@ bool StartUdpClient(const char* serverIp, const udp::Position& locallBous, std::
 void QueueUdpPosition(std::uint32_t objectId, float x, float y) {
     if (!running) return;
     std::lock_guard<std::mutex> lock(queueMutex);
-    pendingPositions.push(udp::encodePosition({0, objectId, x, y}));
+    pendingPositions.push(udp::encodePosition({0, objectId, x, y, udpRoomId}));
 }

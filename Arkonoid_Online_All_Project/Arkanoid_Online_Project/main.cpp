@@ -367,7 +367,7 @@ int main() {
 					Transform* bousTransform = pBous->GetComponent<Transform>();
 					const auto& initialBous = bousTransform->position;
 					udpStarted = StartUdpClient(SERVERIP,
-						{ 0, pBous->id, initialBous.x, initialBous.y }, pBall->id,
+						{ 0, pBous->id, initialBous.x, initialBous.y, currentRoomInfo.roomId }, pBall->id,
 						opponentBous->GetComponent<Transform>(), opponentBall->GetComponent<Transform>());
 
 					if (udpStarted) {
