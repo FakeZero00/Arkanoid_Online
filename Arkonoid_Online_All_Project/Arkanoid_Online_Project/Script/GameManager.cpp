@@ -27,7 +27,10 @@ void GameManager::Update(float deltaTime) {
 		remainTime = NetworkManager::GetRemainStartTimeMs() / 1000;
 		string startTimerStr;
 		if (remainTime > 0) startTimerStr = to_string(remainTime);
-		else startTimerStr = "";
+		else {
+			SetIsPlaying(true);
+			startTimerStr = "";
+		}
 		startTimerText->SetText(startTimerStr);
 	}
 	else startTimerText->SetText("");
@@ -97,6 +100,14 @@ void GameManager::SetPlayer2Score(int score) {
 
 int GameManager::GetPlayer2Score() {
 	return player2Score;
+}
+
+void GameManager::SetIsPlaying(bool playing) {
+	isPlaying = playing;
+}
+
+bool GameManager::GetIsPlaying() {
+	return isPlaying;
 }
 
 Component* GameManager::CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects) {

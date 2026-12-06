@@ -476,6 +476,7 @@
           "type": "BousController",
 		  "properties": {
 			  "ball": "pBall",
+			  "gameManagerObj": "Game_Manager",
 			  "WallColLName": "pWallCol.L",
 			  "WallColRName": "pWallCol.R"
 		  }
@@ -521,6 +522,7 @@
           "type": "BallController",
 		  "properties": {
 			  "BousName": "pBous",
+			  "gameManagerObj": "Game_Manager",
 			  "WallColLName": "pWallCol.L",
 			  "WallColRName": "pWallCol.R",
 			  "WallColTName": "pWallCol.T"
@@ -773,6 +775,7 @@
           "type": "BousController",
 		  "properties": {
 			  "ball": "oBall",
+			  "gameManagerObj": "Game_Manager",
 			  "WallColLName": "oWallCol.L",
 			  "WallColRName": "oWallCol.R"
 		  }
@@ -818,6 +821,7 @@
           "type": "BallController",
 		  "properties": {
 			  "BousName": "oBous",
+			  "gameManagerObj": "Game_Manager",
 			  "WallColLName": "oWallCol.L",
 			  "WallColRName": "oWallCol.R",
 			  "WallColTName": "oWallCol.T"

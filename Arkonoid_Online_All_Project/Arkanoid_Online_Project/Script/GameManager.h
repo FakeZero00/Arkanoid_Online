@@ -42,6 +42,8 @@ private:
 
 	bool buttonisValid = false;
 
+	bool isPlaying = false;
+
 	int maxScoreDigit = 6; // 점수 표시 자리수
 
 public:
@@ -59,6 +61,8 @@ public:
 	int GetPlayer1Score();
 	void SetPlayer2Score(int score);
 	int GetPlayer2Score();
+	void SetIsPlaying(bool playing);
+	bool GetIsPlaying();
 	UIButton* GetButtonComp();
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);

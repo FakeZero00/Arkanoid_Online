@@ -7,15 +7,24 @@ void BousController::Start()
 	inputManager = &gameObject->ctx.inputManager;
 
 	ballController = ball->GetComponent<BallController>();
+	gameManager = gameManagerObj->GetComponent<GameManager>();
+
+	initialPosition = tr->position;
 }
 
 void BousController::Update(float deltaTime)
 {
-	if (inputManager->GetKeyPressed(GLFW_KEY_LEFT)) {
-		if(canMoveLeft) tr->Translate(-speed * deltaTime, 0.0f, 0.0f);
+	if (gameManager->GetIsPlaying()) {
+		if (inputManager->GetKeyPressed(GLFW_KEY_LEFT)) {
+			if (canMoveLeft) tr->Translate(-speed * deltaTime, 0.0f, 0.0f);
+		}
+		else if (inputManager->GetKeyPressed(GLFW_KEY_RIGHT)) {
+			if (canMoveRight) tr->Translate(speed * deltaTime, 0.0f, 0.0f);
+		}
 	}
-	else if(inputManager->GetKeyPressed(GLFW_KEY_RIGHT)) {
-		if (canMoveRight) tr->Translate(speed * deltaTime, 0.0f, 0.0f);
+	else {
+		speed = 15.0f;
+		tr->SetLocalPosition(initialPosition);
 	}
 }
 
@@ -52,6 +61,7 @@ Component* BousController::CreateFromJson(Object* obj, const json& props, const 
 	BousController* bousController = obj->AddComponent<BousController>();
 
 	if (props.contains("ball")) bousController->ball = spawnedObjects.at(props["ball"]);
+	if (props.contains("gameManagerObj")) bousController->gameManagerObj = spawnedObjects.at(props["gameManagerObj"]);
 	if (props.contains("WallColLName")) bousController->WallColLName = props["WallColLName"];
 	if (props.contains("WallColRName")) bousController->WallColRName = props["WallColRName"];
 

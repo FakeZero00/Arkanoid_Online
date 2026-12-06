@@ -1,34 +1,45 @@
 #include "BallController.h"
-#include "Object.h"
 
 void BallController::Start()
 {
 	tr = gameObject->GetComponent<Transform>();
 	inputManager = &gameObject->ctx.inputManager;
+
+	gameManager = gameManagerObj->GetComponent<GameManager>();
+
+	initialPosition = tr->position;
 }
 
 void BallController::Update(float deltaTime)
 {
-	if (isCatched) {
-		if (inputManager->GetKeyPressed(GLFW_KEY_LEFT)) {
-			if (canMoveLeft) {
-				tr->Translate(-speed * deltaTime, 0.0f, 0.0f);
-				velocity.x = -speed;
+	if (gameManager->GetIsPlaying()) {
+		if (isCatched) {
+			if (inputManager->GetKeyPressed(GLFW_KEY_LEFT)) {
+				if (canMoveLeft) {
+					tr->Translate(-speed * deltaTime, 0.0f, 0.0f);
+					velocity.x = -speed;
+				}
+			}
+			else if (inputManager->GetKeyPressed(GLFW_KEY_RIGHT)) {
+				if (canMoveRight) {
+					tr->Translate(speed * deltaTime, 0.0f, 0.0f);
+					velocity.x = speed;
+				}
+			}
+			if (inputManager->GetKeyDown(GLFW_KEY_X)) {
+				isCatched = false;
+				velocity.y = speed;
 			}
 		}
-		else if (inputManager->GetKeyPressed(GLFW_KEY_RIGHT)) {
-			if (canMoveRight) {
-				tr->Translate(speed * deltaTime, 0.0f, 0.0f);
-				velocity.x = speed;
-			}
-		}
-		if (inputManager->GetKeyDown(GLFW_KEY_X)) {
-			isCatched = false;
-			velocity.y = speed;
+		else {
+			tr->Translate(velocity.x * deltaTime, velocity.y * deltaTime, 0.0f);
 		}
 	}
 	else {
-		tr->Translate(velocity.x * deltaTime, velocity.y * deltaTime, 0.0f);
+		isCatched = true;
+		speed = 15.0f;
+		velocity = vec3(speed, 0.0f, 0.0f);
+		tr->SetLocalPosition(initialPosition);
 	}
 
 	if (tr->position.y < BousTf->position.y - 5.0f) {
@@ -79,6 +90,7 @@ Component* BallController::CreateFromJson(Object* obj, const json& props, const 
 		ballController->BousName = props["BousName"];
 		ballController->BousTf = spawnedObjects.at(ballController->BousName)->GetComponent<Transform>();
 	}
+	if (props.contains("gameManagerObj")) ballController->gameManagerObj = spawnedObjects.at(props["gameManagerObj"]);
 	if (props.contains("WallColLName")) ballController->WallColLName = props["WallColLName"];
 	if (props.contains("WallColRName")) ballController->WallColRName = props["WallColRName"];
 	if (props.contains("WallColTName")) ballController->WallColTName = props["WallColTName"];

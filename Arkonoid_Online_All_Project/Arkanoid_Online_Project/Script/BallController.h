@@ -1,6 +1,8 @@
 #pragma once
 #include "Component.h"
 #include "../AllComponent.h"
+#include "GameManager.h"
+#include "Object.h"
 
 class InputManager;
 
@@ -8,6 +10,9 @@ class BallController : public Component {
 private:
 	Transform* tr;
 	InputManager* inputManager;
+	
+	Object* gameManagerObj;
+	GameManager* gameManager;
 
 	float speed = 15.0f;
 
@@ -20,6 +25,8 @@ private:
 	string WallColLName = "pWallCol.L";
 	string WallColRName = "pWallCol.R";
 	string WallColTName = "pWallCol.T";
+
+	vec3 initialPosition;
 
 public:
 	bool canMoveLeft = true;
