@@ -21,6 +21,7 @@ public:
 	Session* CreateSession();
 
 	int GetRoomCount();
+	CRITICAL_SECTION* GetRoomIdCounterCS();
 
 	RoomManager();
 	~RoomManager();
