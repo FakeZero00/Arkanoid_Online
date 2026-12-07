@@ -22,6 +22,8 @@ void NetworkManager::Start() {
 	currentRoomInfo.guestName = "Not Connected";
 
 	gameManager = gameManagerObj->GetComponent<GameManager>();
+	if (pBlockGenObj) pBlockGen = pBlockGenObj->GetComponent<BlockGenerator>();
+	if (!pBlockGen) cout << "[NetworkManager] 내 판 BlockGenerator가 없음 → 내 블록 반영 안 함" << endl;
 	if (oppBlockGenObj) oppBlockGen = oppBlockGenObj->GetComponent<BlockGenerator>();
 	if (!oppBlockGen) cout << "[NetworkManager] 상대 판 BlockGenerator가 없음 → 상대 블록 반영 안 함" << endl;
 }
@@ -61,6 +63,10 @@ void NetworkManager::Update(float deltaTime) {
 				// udp 통신 시작
 				ctx->udpStartRequested = true;
 			}
+			pBlockGen->ClearBlocks();
+			pBlockGen->BuildStage(1);
+			oppBlockGen->ClearBlocks();
+			oppBlockGen->BuildStage(1);
 			gameManager->SetPlayer1Score(0);
 			gameManager->SetPlayer2Score(0);
 		}
@@ -156,6 +162,7 @@ Component* NetworkManager::CreateFromJson(Object* obj, const json& props, const 
 	NetworkManager* script = obj->AddComponent<NetworkManager>();
 
 	if (props.contains("gameManager")) script->gameManagerObj = spawnedObjects.at(props["gameManager"]);
+	if (props.contains("pBlockGenObj")) script->pBlockGenObj = spawnedObjects.at(props["pBlockGenObj"]);
 	if (props.contains("oppBlockGenerator")) script->oppBlockGenObj = spawnedObjects.at(props["oppBlockGenerator"]);
 
 	return script;

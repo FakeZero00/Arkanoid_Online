@@ -23,6 +23,10 @@ public:
 	// 상대 판: 서버에서 받은 BLOCK_BROKEN의 블록 번호로 블록을 지움 (NetworkManager가 메인 스레드에서 호출)
 	// 지웠으면 true. 내 판이거나 없는 번호 · 이미 지운 블록이면 false
 	bool BreakBlock(int idx);
+	bool BreakBlockLocal(int idx);	// 내 판: 블록 충돌로 깨진 블록을 지움 (BlockBehavior가 메인 스레드에서 호출)
+
+	void ClearBlocks();
+	void BuildStage(int stageNum);
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
 };

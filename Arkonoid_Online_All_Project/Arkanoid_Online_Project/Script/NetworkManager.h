@@ -21,6 +21,9 @@ private:
 	Object* gameManagerObj;
 	GameManager* gameManager;
 
+	Object* pBlockGenObj = nullptr;		// 내 판 블록 생성기 (Default_Scene.json "blockGenerator")
+	BlockGenerator* pBlockGen = nullptr;
+
 	Object* oppBlockGenObj = nullptr;		// 상대 판 블록 생성기 (Default_Scene.json "oppBlockGenerator")
 	BlockGenerator* oppBlockGen = nullptr;
 

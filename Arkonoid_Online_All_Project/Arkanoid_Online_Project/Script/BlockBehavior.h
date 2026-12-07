@@ -3,12 +3,14 @@
 #include "../AllComponent.h"
 #include <string>
 #include "GameManager.h"
+#include "BlockGenerator.h"
 
 class InputManager;
 
 class BlockBehavior : public Component {
 private:
 	GameManager* gameManager;
+	BlockGenerator* blockGenerator;
 
 	string color;
 	int hitCount = 0;
@@ -19,6 +21,8 @@ private:
 	string BallName = "pBall";
 
 public:
+	void Start() override;
+
 	BlockBehavior() = default;
 	BlockBehavior(string& color, string& ballName, int blockIndex = 0, bool isLocal = true, GameManager* gameManager = nullptr)
 		: color(color), blockIndex(blockIndex), isLocal(isLocal), BallName(ballName), gameManager(gameManager) {}

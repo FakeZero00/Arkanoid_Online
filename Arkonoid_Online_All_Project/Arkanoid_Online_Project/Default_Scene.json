@@ -58,6 +58,7 @@
           "type": "NetworkManager",
           "properties": {
             "gameManager": "Game_Manager",
+			"pBlockGenObj": "pBlock_Generator",
             "oppBlockGenerator": "oBlock_Generator"
           }
         }

@@ -2,6 +2,10 @@
 #include "BlockBehavior.h"
 #include "Object.h"
 
+void BlockBehavior::Start() {
+	blockGenerator = gameObject->GetComponent<Transform>()->parent->gameObject->GetComponent<BlockGenerator>();
+}
+
 void BlockBehavior::OnTriggerEnter(Object* other)
 {
 	if (!isLocal) return;	// 상대 판 블록은 서버에서 받은 BLOCK_BROKEN으로만 지움 (11/22 수신)
@@ -17,7 +21,7 @@ void BlockBehavior::OnTriggerEnter(Object* other)
 			// 깨질 때는 BLOCK_BROKEN 하나만 보냄 (상대 화면은 이것만 보고 블록을 지움)
 			NetworkManager::SendBlockBroken((uint16_t)blockIndex, point);
 			gameManager->SetPlayer1Score(gameManager->GetPlayer1Score() + point);
-			gameObject->Destroy();
+			blockGenerator->BreakBlockLocal(blockIndex);
 		}
 		else {
 			// 맞았지만 안 깨짐: 남은 내구도를 보냄
