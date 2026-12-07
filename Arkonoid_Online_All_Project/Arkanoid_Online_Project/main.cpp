@@ -11,7 +11,7 @@
 #include "RoomInfo.h"
 using namespace std;
 
-#define SERVERIP	"127.0.0.1"
+#define SERVERIP	"10.46.223.202"
 #define SERVERPORT	9090
 
 /////////////씬 임포트/////////////

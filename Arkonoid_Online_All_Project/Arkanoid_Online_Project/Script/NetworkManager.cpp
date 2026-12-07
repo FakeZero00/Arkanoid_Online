@@ -63,6 +63,7 @@ void NetworkManager::Update(float deltaTime) {
 				// udp 통신 시작
 				ctx->udpStartRequested = true;
 			}
+			gameManager->SetIsPlaying(false);
 			pBlockGen->ClearBlocks();
 			pBlockGen->BuildStage(1);
 			oppBlockGen->ClearBlocks();
@@ -112,6 +113,16 @@ void NetworkManager::Update(float deltaTime) {
 					gameManager->GetButtonComp()->size = currentRoomInfo.guestReady ? vec2{ 500.0f, 80.0f } : vec2{ 300.0f, 80.0f };
 					gameManager->GetButtonComp()->SetOnPress(SendChangeReadyRequest, sock, currentRoomInfo.guestReady ? false : true);
 				}
+
+				// 방 정보가 왔는데 진행 중이던 판이 있으면(게임 중 접속 종료 등) 종료 처리
+				if (IsPlaying()) {
+					g_ended = true;
+					StopUdpClient();
+					udpStarted = false;
+					gameManager->SetCurrentTime(60);
+				}
+				g_startTick = 0;
+				gameManager->SetIsPlaying(false);
 			}
 		}
 
