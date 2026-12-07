@@ -114,7 +114,7 @@ DWORD WINAPI relayPositions(LPVOID) {
         if (joining) {
             char ip[INET_ADDRSTRLEN]{};
             inet_ntop(AF_INET, &sender.sin_addr, ip, sizeof(ip));
-            std::printf("[UDP join] %c %s:%u room=%u\n", name, ip, ntohs(sender.sin_port), roomId);
+            //std::printf("[UDP join] %c %s:%u room=%u\n", name, ip, ntohs(sender.sin_port), roomId);
             std::fflush(stdout);
         }
 
@@ -126,10 +126,10 @@ DWORD WINAPI relayPositions(LPVOID) {
         const int sentBytes = sendto(udpSocket, reinterpret_cast<const char*>(&outgoing), sizeof(outgoing), 0,
             reinterpret_cast<const sockaddr*>(&destinationAddress), sizeof(destinationAddress));
         if (sentBytes == SOCKET_ERROR) {
-            std::fprintf(stderr, "UDP sendto() to %c failed (%d)\n", destinationName, WSAGetLastError());
+            //std::fprintf(stderr, "UDP sendto() to %c failed (%d)\n", destinationName, WSAGetLastError());
         } else if (changed) {
-            std::printf("[UDP relay] %c -> %c id=%u seq=%u x=%.6f y=%.6f room=%u\n",
-                name, destinationName, position.objectId, relaySequence, position.x, position.y, roomId);
+            /*std::printf("[UDP relay] %c -> %c id=%u seq=%u x=%.6f y=%.6f room=%u\n",
+                name, destinationName, position.objectId, relaySequence, position.x, position.y, roomId);*/
             std::fflush(stdout);
         }
     }
