@@ -2,8 +2,11 @@
 #include "BlockBehavior.h"
 #include "Object.h"
 
+extern map<string, Material*> materialChache;
+
 void BlockBehavior::Start() {
 	blockGenerator = gameObject->GetComponent<Transform>()->parent->gameObject->GetComponent<BlockGenerator>();
+	mr = gameObject->GetComponent<MeshRenderer3D>();
 }
 
 void BlockBehavior::OnTriggerEnter(Object* other)
@@ -25,6 +28,7 @@ void BlockBehavior::OnTriggerEnter(Object* other)
 		}
 		else {
 			// 맞았지만 안 깨짐: 남은 내구도를 보냄
+			mr->materials[0] = materialChache["BrokenSilver"];
 			NetworkManager::SendBlockHit((uint16_t)blockIndex, maxHp - hitCount);
 		}
 	}

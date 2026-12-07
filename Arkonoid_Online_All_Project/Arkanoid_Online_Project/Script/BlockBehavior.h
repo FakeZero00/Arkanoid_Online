@@ -4,6 +4,7 @@
 #include <string>
 #include "GameManager.h"
 #include "BlockGenerator.h"
+#include "MeshRenderer3D.h"
 
 class InputManager;
 
@@ -11,6 +12,7 @@ class BlockBehavior : public Component {
 private:
 	GameManager* gameManager;
 	BlockGenerator* blockGenerator;
+	MeshRenderer3D* mr;
 
 	string color;
 	int hitCount = 0;

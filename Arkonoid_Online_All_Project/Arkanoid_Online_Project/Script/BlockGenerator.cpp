@@ -2,6 +2,7 @@
 #include "Object.h"
 
 #include "BlockBehavior.h"
+#include "MeshRenderer3D.h"
 
 extern map<string, Mesh*> meshChache;
 extern map<string, Material*> materialChache;
@@ -28,6 +29,17 @@ bool BlockGenerator::BreakBlock(int idx) {
 	}
 	blocks[idx]->Destroy();
 	blocks[idx] = nullptr;
+	return true;
+}
+
+bool BlockGenerator::HitBlock(int idx) {
+	if (isLocal) return false;		// 내 판 블록은 공 충돌(BlockBehavior)로만 맞음
+	if (idx < 0 || idx >= MAX_BLOCKS || blocks[idx] == nullptr) {
+		cout << "[상대 판] 없는 블록 번호 " << idx << " → 무시" << endl;
+		return false;
+	}
+
+	blocks[idx]->GetComponent<MeshRenderer3D>()->materials[0] = materialChache["BrokenSilver"];
 	return true;
 }
 

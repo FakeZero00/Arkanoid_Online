@@ -146,6 +146,9 @@ void NetworkManager::Update(float deltaTime) {
 				oppBlockGen->BreakBlock(pkt.arg16);
 				gameManager->SetPlayer2Score(pkt.score);
 			}
+			else if (pkt.event == BLOCK_HIT && oppBlockGen) {
+				oppBlockGen->HitBlock(pkt.arg16);
+			}
 		}
 
 		// 시간 동기화 처리

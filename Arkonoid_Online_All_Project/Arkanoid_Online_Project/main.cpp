@@ -242,6 +242,7 @@ int main() {
 	meshChache["Ball"] = new Mesh("Ball.obj");
 
 	//Texture 데이터
+	textureChache["BrokenSilver"] = new Texture("BrokenSilver_Base_Color.png");
 
 	//Material 데이터
 	Material* white = new Material(shaders["Standard"]);
@@ -262,6 +263,8 @@ int main() {
 	yellow->SetVec4("tColor", vec4(1.0f, 1.0f, 0.0f, 1.0f));
 	Material* silver = new Material(shaders["Standard"]);
 	silver->SetVec4("tColor", vec4(0.6f, 0.6f, 0.6f, 1.0f));
+	Material* brokenSilver = new Material(shaders["Standard"]);
+	brokenSilver->SetTexture("mainTex", textureChache["BrokenSilver"]);
 	Material* gold = new Material(shaders["Standard"]);
 	gold->SetVec4("tColor", vec4(0.72f, 0.68f, 0.0f, 1.0f));
 	Material* gray = new Material(shaders["Standard"]);
@@ -277,6 +280,7 @@ int main() {
 	materialChache["Magenta"] = magenta;
 	materialChache["Yellow"] = yellow;
 	materialChache["Silver"] = silver;
+	materialChache["BrokenSilver"] = brokenSilver;
 	materialChache["Gold"] = gold;
 	materialChache["Gray"] = gray;
 
