@@ -94,6 +94,9 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 		}
 		else if (type == SC_ROOM_CREATION_DENY) {
 			MessageBoxA(hdlgWindow, "방 생성이 거부되었습니다. 방 목록이 꽉 찼을 수 있습니다.", "방 생성 거부", MB_OK | MB_ICONWARNING);
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON2), TRUE); // "접속" 버튼 활성화
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), FALSE); // "접속 종료" 버튼 비활성화
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), TRUE); // "방 만들기" 버튼 활성화
 		}
 		else {
 			array<char, MAX_PACKET_SIZE> arrayBuf;
@@ -551,11 +554,11 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 				cout << "선택된 방 ID: " << (int)selectedRoomId << endl;
 				// 방 입장 요청
 				currentRoomInfo.isHost = false;
-				SendJoinRoomRequest(sock, joinerName, selectedRoomId);
-
 				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON2), FALSE); // "접속" 버튼 비활성화
 				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), TRUE); // "접속 종료" 버튼 활성화
 				EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), FALSE); // "방 만들기" 버튼 비활성화
+				
+				SendJoinRoomRequest(sock, joinerName, selectedRoomId);
 				return TRUE;
 			}
 			else {
