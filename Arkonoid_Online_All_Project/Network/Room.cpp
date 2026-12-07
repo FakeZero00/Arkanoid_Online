@@ -462,8 +462,6 @@ bool SendConnectedRoomInfo(SOCKET sock, Room* room, Session* session)
     p.size = sizeof(ConnectedRoomInfo);
     p.type = SC_CONNECTED_ROOM_INFO;
 
-	
-
 	if (room == nullptr) {
 		p.isHost = false;
 		p.roomId = 0;

@@ -33,7 +33,8 @@ enum LobbyType : uint16_t {
     SC_CONNECTED_ROOM_INFO,                 // 서버 → 클라이언트 : 접속중인 방 정보 전송
 	CS_GAME_START_REQUEST, 				    // 클라이언트 → 서버 : 게임 시작 요청 
 	CS_READY_REQUEST,                       // 클라이언트 → 서버 : 준비 상태 변경 요청
-	CS_LEAVE_ROOM_REQUEST                  // 클라이언트 → 서버 : 방 나가기 요청
+	CS_LEAVE_ROOM_REQUEST,                  // 클라이언트 → 서버 : 방 나가기 요청
+	SC_ROOM_CREATION_DENY                   // 서버 → 클라이언트 : 방 생성 거부 (방 목록이 꽉 찼을때)
 };
 
 enum InGameTcpType : uint16_t {
@@ -395,6 +396,16 @@ inline bool SendGameStartRequest(SOCKET sock)
 	p.type = CS_GAME_START_REQUEST;
 
 	return SendTyped(sock, p);
+}
+
+// 방 생성 거부
+inline bool SendRoomCreationDenied(SOCKET sock)
+{
+    RequestPacket p{};
+    p.size = sizeof(RequestPacket);
+    p.type = SC_ROOM_CREATION_DENY;
+
+    return SendTyped(sock, p);
 }
 
 // 접속중인 방 정보 송신(코드는 Room.cpp에 있음)

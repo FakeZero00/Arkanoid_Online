@@ -94,25 +94,32 @@ DWORD WINAPI SessionThread(LPVOID arg)
 
 		// 방 생성 처리
 		if (type == CS_LOBBY_INFO) {
-			RoomInfoPacket pkt;
-			if (ReadTyped(buf, n, pkt)) {
-				printf("[세션 %d] 방 이름=%s, 플레이어 이름=%s\n", s->GetId(), pkt.roomName, pkt.playerName);
+			if (roomManager.GetRoomCount() < 5) {
+				RoomInfoPacket pkt;
+				if (ReadTyped(buf, n, pkt)) {
+					printf("[세션 %d] 방 이름=%s, 플레이어 이름=%s\n", s->GetId(), pkt.roomName, pkt.playerName);
 
-				//세션 정보 갱신
-				strncpy(s->GetPlayerName(), pkt.playerName, sizeof(pkt.playerName) - 1);
-				s->GetPlayerName()[sizeof(pkt.playerName) - 1] = '\0';
+					//세션 정보 갱신
+					strncpy(s->GetPlayerName(), pkt.playerName, sizeof(pkt.playerName) - 1);
+					s->GetPlayerName()[sizeof(pkt.playerName) - 1] = '\0';
 
-				// 방 생성 및 세션-방 매핑
-				Room* room = roomManager.CreateRoom(s);
-				strncpy(room->GetRoomName(), pkt.roomName, sizeof(pkt.roomName) - 1);
-				room->GetRoomName()[sizeof(pkt.roomName) - 1] = '\0';
-				roomManager.session2rooms[s] = room;
-				roomManager.id2rooms[room->GetId()] = room;
+					// 방 생성 및 세션-방 매핑
+					Room* room = roomManager.CreateRoom(s);
+					strncpy(room->GetRoomName(), pkt.roomName, sizeof(pkt.roomName) - 1);
+					room->GetRoomName()[sizeof(pkt.roomName) - 1] = '\0';
+					roomManager.session2rooms[s] = room;
+					roomManager.id2rooms[room->GetId()] = room;
 
-				// 접속중인 방 정보 갱신을 위해 정보 송신
-				SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room, s);
+					// 접속중인 방 정보 갱신을 위해 정보 송신
+					SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room, s);
+				}
+				else printf("[세션 %d] RoomInfoPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 			}
-			else printf("[세션 %d] RoomInfoPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
+			else {
+				printf("[세션 %d] 방 개수가 한계에 도달함\n", s->GetId());
+				SendConnectedRoomInfo(s->GetSocket(), nullptr, nullptr);
+				SendRoomCreationDenied(s->GetSocket());
+			}
 		}
 
 		// 방 목록 새로고침 요청 처리

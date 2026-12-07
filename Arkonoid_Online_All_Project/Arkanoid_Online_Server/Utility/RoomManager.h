@@ -20,6 +20,8 @@ public:
 	bool DeleteRoom(Room* room);
 	Session* CreateSession();
 
+	int GetRoomCount() const;
+
 	RoomManager();
 	~RoomManager();
 };

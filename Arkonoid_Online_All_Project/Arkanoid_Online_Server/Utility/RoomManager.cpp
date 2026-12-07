@@ -38,6 +38,10 @@ bool RoomManager::DeleteRoom(Room* room) {
 	return true;
 }
 
+int RoomManager::GetRoomCount() const {
+	return static_cast<int>(id2rooms.size());
+}
+
 Session* RoomManager::CreateSession() {
 	EnterCriticalSection(&csSessionIDCounter);
 	int newSessionId = sessionIDCounter++;

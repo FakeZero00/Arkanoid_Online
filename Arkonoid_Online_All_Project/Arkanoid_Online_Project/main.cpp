@@ -92,6 +92,9 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 				cout << "방 목록을 받았습니다." << endl;
 			}
 		}
+		else if (type == SC_ROOM_CREATION_DENY) {
+			MessageBoxA(hdlgWindow, "방 생성이 거부되었습니다. 방 목록이 꽉 찼을 수 있습니다.", "방 생성 거부", MB_OK | MB_ICONWARNING);
+		}
 		else {
 			array<char, MAX_PACKET_SIZE> arrayBuf;
 			std::copy(std::begin(buf), std::end(buf), arrayBuf.begin());
