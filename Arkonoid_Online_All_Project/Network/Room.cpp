@@ -225,6 +225,19 @@ void Room::StartGame()
 {
     uint32_t seed = (uint32_t)GetTickCount64() ^ ((uint32_t)rand() << 16);
 
+    // 지난 판 정리 (같은 방에서 다시 시작할 때)
+    // Waiting이면 지난 판 타이머 스레드는 이미 끝났거나 곧 끝남 → 끝날 때까지 기다린 뒤 멈춤 신호(hStop)를 끔
+    // hStop은 수동 리셋이라 끄지 않으면 새 타이머가 시작하자마자 종료됨
+    // (잠금 안에서 기다리면 타이머 스레드가 잠금을 기다리다 서로 멈출 수 있어서 잠금 밖에서 처리)
+    if (GetState() == RoomState::Waiting) {
+        if (hTimer) {
+            WaitForSingleObject(hTimer, INFINITE);
+            CloseHandle(hTimer);
+            hTimer = nullptr;
+        }
+        ResetEvent(hStop);
+    }
+
     // 확인과 변경을 같은 잠금 안에서 → 두 번 시작되지 않음
     EnterCriticalSection(&cs);
     // 두 명이 모였는지 확인
@@ -245,6 +258,9 @@ void Room::StartGame()
     Session* a = sessions[0];
     Session* b = sessions[1];
 
+    // 새 판: 점수 · 스테이지 · 마지막 timeMs 초기화 (안 하면 지난 판 기록으로 검사해서 새 판 이벤트가 거부됨)
+    states[0] = PlayerGameState{};
+    states[1] = PlayerGameState{};
     startTick = GetTickCount64() + COUNTDOWN_MS;
     state = RoomState::Playing;
     LeaveCriticalSection(&cs);
@@ -490,7 +506,7 @@ bool SendRoomList(SOCKET sock, std::map<uint8_t, Room*> id2rooms)
     int count = 0;
     for (const auto& pair : id2rooms) {
 		p.roomID[count] = pair.first;
-        strncpy_s(p.roomName[count++], pair.second->GetRoomName(), sizeof(p.roomName[count]) - 1);
+        strncpy_s(p.roomName[count], pair.second->GetRoomName(), sizeof(p.roomName[count]) - 1);
         p.roomName[count][sizeof(p.roomName[count]) - 1] = '\0';
         count++;
     }
