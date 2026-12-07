@@ -190,9 +190,7 @@ DWORD WINAPI SessionThread(LPVOID arg)
 
 					if (room->GetSession(0) == nullptr && room->GetSession(1) == nullptr) {
 						printf("[방 %d] 방이 비어 삭제됨\n", room->GetId());
-						EnterCriticalSection(roomManager.GetRoomIdCounterCS());
 						roomManager.DeleteRoom(room);
-						LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
 					}
 				}
 			}
@@ -247,6 +245,7 @@ DWORD WINAPI SessionThread(LPVOID arg)
 		}
 	}
 
+	EnterCriticalSection(roomManager.GetRoomIdCounterCS());
 	if (roomManager.session2rooms.find(s) != roomManager.session2rooms.end()) {
 		Room* room = roomManager.session2rooms[s];
 		if (room) {
@@ -256,13 +255,12 @@ DWORD WINAPI SessionThread(LPVOID arg)
 
 				if (room->GetSession(0) == nullptr && room->GetSession(1) == nullptr) {
 					printf("[방 %d] 방이 비어 삭제됨\n", room->GetId());
-					EnterCriticalSection(roomManager.GetRoomIdCounterCS());
 					roomManager.DeleteRoom(room);
-					LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
 				}
 			}
 		}
 	}
+	LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
 	printf("[세션 %d] 연결 끊김 (%s)\n", s->GetId(), n == 0 ? "정상 종료" : "오류 또는 비정상 패킷");
 
 	// 방에 이탈을 알림 (게임 중이면 상대 승리 처리, 시작 전 게스트면 자리 비움). Close 전에 호출
