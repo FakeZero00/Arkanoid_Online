@@ -118,7 +118,6 @@ DWORD WINAPI SessionThread(LPVOID arg)
 			}
 			else {
 				printf("[세션 %d] 방 개수가 한계에 도달함\n", s->GetId());
-				SendConnectedRoomInfo(s->GetSocket(), nullptr, nullptr);
 				SendRoomCreationDenied(s->GetSocket());
 			}
 			LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
@@ -152,6 +151,7 @@ DWORD WINAPI SessionThread(LPVOID arg)
 				strncpy(s->GetPlayerName(), pkt.playerName, sizeof(pkt.playerName) - 1);
 				s->GetPlayerName()[sizeof(pkt.playerName) - 1] = '\0';
 
+				EnterCriticalSection(roomManager.GetRoomIdCounterCS());
 				// 방 참가 처리
 				auto it = roomManager.id2rooms.find(pkt.roomId);
 				if (it != roomManager.id2rooms.end()) {
@@ -165,15 +165,23 @@ DWORD WINAPI SessionThread(LPVOID arg)
 						Session* guestSession = room->GetSession(1);
 						if (guestSession) SendConnectedRoomInfo(guestSession->GetSocket(), room, guestSession);
 					}
-					else printf("[세션 %d] 방 참가 실패: 방이 가득 찼거나 이미 참가한 세션\n", s->GetId());
+					else {
+						printf("[세션 %d] 방 참가 실패: 방이 가득 찼거나 이미 참가한 세션\n", s->GetId());
+						SendRoomJoinDenied(s->GetSocket());
+					}
 				}
-				else printf("[세션 %d] 방 참가 실패: roomId=%u에 해당하는 방이 없음\n", s->GetId(), pkt.roomId);
+				else {
+					printf("[세션 %d] 방 참가 실패: roomId=%u에 해당하는 방이 없음\n", s->GetId(), pkt.roomId);
+					SendRoomJoinDenied(s->GetSocket());
+				}
+				LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
 			}
 			else printf("[세션 %d] JoinRoomRequestPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 		}
 
 		// 방 나가기 요청 처리
 		else if (type == CS_LEAVE_ROOM_REQUEST) {
+			EnterCriticalSection(roomManager.GetRoomIdCounterCS());
 			Room* room = roomManager.session2rooms[s];
 			if (room) {
 				if(room->Leave(s)) {
@@ -189,6 +197,7 @@ DWORD WINAPI SessionThread(LPVOID arg)
 				}
 			}
 			else printf("[세션 %d] 방 나가기 요청 실패: 방이 없음\n", s->GetId());
+			LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
 		}
 
 		else if (type == CS_READY_REQUEST) {

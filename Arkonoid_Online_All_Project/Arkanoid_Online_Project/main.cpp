@@ -98,6 +98,12 @@ DWORD WINAPI RunReceiveRoomTCPThread(LPVOID lpParam) {
 			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), FALSE); // "접속 종료" 버튼 비활성화
 			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), TRUE); // "방 만들기" 버튼 활성화
 		}
+		else if (type == SC_ROOM_JOIN_DENY) {
+			MessageBoxA(hdlgWindow, "방 참가가 거부되었습니다. 방이 가득 찼을 수 있습니다.", "방 참가 거부", MB_OK | MB_ICONWARNING);
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON2), TRUE); // "접속" 버튼 활성화
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON3), FALSE); // "접속 종료" 버튼 비활성화
+			EnableWindow(GetDlgItem(hdlgWindow, IDC_BUTTON4), TRUE); // "방 만들기" 버튼 활성화
+		}
 		else {
 			array<char, MAX_PACKET_SIZE> arrayBuf;
 			std::copy(std::begin(buf), std::end(buf), arrayBuf.begin());
