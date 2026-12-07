@@ -94,10 +94,10 @@ DWORD WINAPI SessionThread(LPVOID arg)
 
 		// 방 생성 처리
 		if (type == CS_LOBBY_INFO) {
+			EnterCriticalSection(roomManager.GetRoomIdCounterCS());
 			if (roomManager.GetRoomCount() < 5) {
 				RoomInfoPacket pkt;
 				if (ReadTyped(buf, n, pkt)) {
-					EnterCriticalSection(roomManager.GetRoomIdCounterCS());
 					printf("[세션 %d] 방 이름=%s, 플레이어 이름=%s\n", s->GetId(), pkt.roomName, pkt.playerName);
 
 					//세션 정보 갱신
@@ -113,7 +113,6 @@ DWORD WINAPI SessionThread(LPVOID arg)
 
 					// 접속중인 방 정보 갱신을 위해 정보 송신
 					SendConnectedRoomInfo(room->GetSession(0)->GetSocket(), room, s);
-					LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
 				}
 				else printf("[세션 %d] RoomInfoPacket 크기가 다름 (%d바이트) → 무시\n", s->GetId(), n);
 			}
@@ -122,6 +121,7 @@ DWORD WINAPI SessionThread(LPVOID arg)
 				SendConnectedRoomInfo(s->GetSocket(), nullptr, nullptr);
 				SendRoomCreationDenied(s->GetSocket());
 			}
+			LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
 		}
 
 		// 방 목록 새로고침 요청 처리

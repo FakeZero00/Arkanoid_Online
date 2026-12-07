@@ -43,9 +43,7 @@ CRITICAL_SECTION* RoomManager::GetRoomIdCounterCS() {
 }
 
 int RoomManager::GetRoomCount() {
-	EnterCriticalSection(&csRoomIdCounter);
 	int count = static_cast<int>(id2rooms.size());
-	LeaveCriticalSection(&csRoomIdCounter);
 	return count;
 }
 
