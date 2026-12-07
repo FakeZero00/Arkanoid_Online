@@ -219,10 +219,6 @@ int main() {
 	make_fragmentShaders(fragmentShaders, "Standard_fragment.glsl");
 	make_shaderProgram("Standard", shaders, vertexShaders["Standard_vertex.glsl"], fragmentShaders["Standard_fragment.glsl"]);
 
-	make_vertexShaders(vertexShaders, "LocalPosColor_vertex.glsl");
-	make_fragmentShaders(fragmentShaders, "LocalPosColor_fragment.glsl");
-	make_shaderProgram("LocalPosColor", shaders, vertexShaders["LocalPosColor_vertex.glsl"], fragmentShaders["LocalPosColor_fragment.glsl"]);
-
 	make_vertexShaders(vertexShaders, "UI_vertex.glsl");
 	make_fragmentShaders(fragmentShaders, "UI_fragment.glsl");
 	make_shaderProgram("UI", shaders, vertexShaders["UI_vertex.glsl"], fragmentShaders["UI_fragment.glsl"]);
@@ -230,11 +226,6 @@ int main() {
 	//////////////////Mesh, Texture, Material, Font 캐시 초기화//////////////////
 
 	//Mesh 데이터
-	meshChache["Cube"] = new Mesh("Default_Cube.obj");
-	meshChache["Pyramid"] = new Mesh("Default_Pyramid.obj");
-	meshChache["Sphere"] = new Mesh("Default_Sphere.obj");
-	meshChache["Torus"] = new Mesh("Default_Torus.obj");
-	meshChache["SpotLight"] = new Mesh("Default_SpotLight.obj");
 	meshChache["Block"] = new Mesh("Block.obj");
 	meshChache["Wall"] = new Mesh("Wall.obj");
 	meshChache["AI_Door"] = new Mesh("AI_Door.obj");
@@ -270,7 +261,6 @@ int main() {
 	Material* gray = new Material(shaders["Standard"]);
 	gray->SetVec4("tColor", vec4(0.72f, 0.72f, 0.72f, 1.0f));
 
-	materialChache["LocalPosColor"] = new Material(shaders["LocalPosColor"]);
 	materialChache["White"] = white;
 	materialChache["Orange"] = orange;
 	materialChache["Cyan"] = cyan;
