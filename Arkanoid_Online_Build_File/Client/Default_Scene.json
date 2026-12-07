@@ -1,0 +1,834 @@
+{
+  "SceneName": "Default_Scene",
+  "Objects": [
+    {
+	  "isValid": true,
+      "name": "MainCamera",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 20.0, 50.0 ],
+        "rotation": [ 0.0, 180.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "Camera",
+          "properties": {
+            "fov": 60.0,
+            "nearPlane": 0.1,
+            "farPlane": 1000.0,
+			"isOrthographic": true,
+			"width": 10176,
+			"height": 5724
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Directional Light",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 10.0, 10.0 ],
+        "rotation": [ 150.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "Light",
+          "properties": {
+            "lightType": "Directional",
+            "lightColor": [1.0, 1.0, 1.0, 1.0],
+            "intensity": 1.0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Network_Manager",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "NetworkManager",
+          "properties": {
+            "gameManager": "Game_Manager",
+			"pBlockGenObj": "pBlock_Generator",
+            "oppBlockGenerator": "oBlock_Generator"
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Game_Manager",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "GameManager",
+          "properties": {
+            "timerObj": "Timer_Text",
+			"startTimerObj": "StartTimer_Text",
+			"playerRootObj": "Player_Root",
+			"oponentRootObj": "Opponent_Root",
+			"player1NameObj": "Player1_Name_Text",
+			"player2NameObj": "Player2_Name_Text",
+			"player1ScoreObj": "Player1_Score_Text",
+			"player2ScoreObj": "Player2_Score_Text",
+			"buttonUIObj": "GameStart_Button"
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Static_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Arkanoid Online",
+			"fontSize": 70.0,
+			"alignment": "Center",
+			"position": [ 800.0, 820.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        },
+		{
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "TIMER",
+			"fontSize": 40.0,
+			"alignment": "Center",
+			"position": [ 800.0, 750.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        },
+		{
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "<-Score:",
+			"fontSize": 35.0,
+			"alignment": "Center",
+			"position": [ 800.0, 650.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        },
+		{
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Score:->",
+			"fontSize": 35.0,
+			"alignment": "Center",
+			"position": [ 800.0, 550.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Timer_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "60",
+			"fontSize": 40.0,
+			"alignment": "Center",
+			"position": [ 800.0, 700.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "StartTimer_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "",
+			"fontSize": 200.0,
+			"alignment": "Center",
+			"position": [ 800.0, 450.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": false,
+      "name": "GameStart_Button",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIButton",
+		  "properties": {
+			"position": [ 550.0, 150.0 ],
+			"size": [ 500.0, 80.0 ],
+			"normalColor": [ 1.0, 1.0, 1.0, 1.0 ],
+			"hoverColor": [ 0.8, 0.9, 1.0, 1.0 ],
+			"pressedColor": [ 0.5, 0.6, 0.8, 1.0 ],
+			"layer": 0
+          }
+        },
+		{
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Start",
+			"fontSize": 60.0,
+			"alignment": "Center",
+			"position": [ 800.0, 170.0 ],
+			"color": [ 0.0, 0.0, 0.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Player_Root",
+      "parent": "",
+      "transform": {
+        "position": [ -25.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      }
+    },
+	{
+	  "isValid": true,
+      "name": "Player1_Name_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Not Connected",
+			"fontSize": 30.0,
+			"alignment": "Left",
+			"position": [ 130.0, 800.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Player1_Score_Text",
+      "parent": "Player_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "00000",
+			"fontSize": 30.0,
+			"alignment": "Center",
+			"position": [ 800.0, 620.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "pWall",
+      "parent": "Player_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "Wall",
+            "materials":[
+				"Gray"
+			]
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "pWallCol.L",
+      "parent": "pWall",
+      "transform": {
+        "position": [ -16.83, 19.55, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
+			  "isDebug": false
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "pWallCol.R",
+      "parent": "pWall",
+      "transform": {
+        "position": [ 16.83, 19.55, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
+			  "isDebug": false
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "pWallCol.T",
+      "parent": "pWall",
+      "transform": {
+        "position": [ 0.0, 39.55, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "size": [ 31.0, 2.0, 2.0 ],
+			  "isDebug": false
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "pAI_Door.L",
+      "parent": "pWall",
+      "transform": {
+        "position": [ 4.7, 39.549, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "AI_Door",
+            "materials":[
+				"Gray"
+			]
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "pAI_Door.R",
+      "parent": "pWall",
+      "transform": {
+        "position": [ -4.7, 39.549, 0.0 ],
+        "rotation": [ 0.0, 0.0, 180.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "AI_Door",
+            "materials":[
+				"Gray"
+			]
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "pBlock_Generator",
+      "parent": "Player_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+		{
+          "type": "BlockGenerator",
+		  "properties": {
+			  "stage": 1,
+			  "BallName": "pBall",
+			  "isLocal": true,
+			  "gameManager": "Game_Manager"
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "pBous",
+      "parent": "Player_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+		{
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "Bous",
+            "materials":[
+				"Gray"
+			]
+          }
+        },
+		{
+          "type": "BoxCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "size": [ 1.0, 1.0, 1.0 ],
+			  "isTrigger": true,
+			  "isDebug": false
+		  }
+        },
+		{
+          "type": "RigidBody",
+		  "properties": {
+			  "mass": 1.0,
+			  "useGravity": false,
+			  "isKinematic": true
+		  }
+        },
+		{
+          "type": "BousController",
+		  "properties": {
+			  "ball": "pBall",
+			  "gameManagerObj": "Game_Manager",
+			  "WallColLName": "pWallCol.L",
+			  "WallColRName": "pWallCol.R"
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "pBall",
+      "parent": "Player_Root",
+      "transform": {
+        "position": [ 0.0, 1.7, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+		{
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "Ball",
+            "materials":[
+				"Cyan"
+			]
+          }
+        },
+		{
+          "type": "SphereCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "radius": 0.9,
+			  "isTrigger": true,
+			  "isDebug": false
+		  }
+        },
+		{
+          "type": "RigidBody",
+		  "properties": {
+			  "useGravity": false,
+			  "isKinematic": true
+		  }
+        },
+		{
+          "type": "BallController",
+		  "properties": {
+			  "BousName": "pBous",
+			  "gameManagerObj": "Game_Manager",
+			  "WallColLName": "pWallCol.L",
+			  "WallColRName": "pWallCol.R",
+			  "WallColTName": "pWallCol.T"
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Opponent_Root",
+      "parent": "",
+      "transform": {
+        "position": [ 25.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      }
+    },
+	{
+	  "isValid": true,
+      "name": "Player2_Name_Text",
+      "parent": "",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "Not Connected",
+			"fontSize": 30.0,
+			"alignment": "Right",
+			"position": [ 1470.0, 800.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "Player2_Score_Text",
+      "parent": "Opponent_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "UIText",
+          "properties": {
+            "font": "PixeloidSans",
+			"text": "00000",
+			"fontSize": 30.0,
+			"alignment": "Center",
+			"position": [ 800.0, 520.0 ],
+			"color": [ 1.0, 1.0, 1.0, 1.0 ],
+			"layer": 0
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "oWall",
+      "parent": "Opponent_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "Wall",
+            "materials":[
+				"Gray"
+			]
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "oWallCol.L",
+      "parent": "oWall",
+      "transform": {
+        "position": [ -16.83, 19.55, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
+			  "isDebug": false
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "oWallCol.R",
+      "parent": "oWall",
+      "transform": {
+        "position": [ 16.83, 19.55, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "size": [ 2.0, 40.0, 2.0 ],
+			  "isTrigger": true,
+			  "isDebug": false
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "oWallCol.T",
+      "parent": "oWall",
+      "transform": {
+        "position": [ 0.0, 39.55, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "size": [ 31.0, 2.0, 2.0 ],
+			  "isTrigger": true,
+			  "isDebug": false
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "oAI_Door.L",
+      "parent": "oWall",
+      "transform": {
+        "position": [ 4.7, 39.549, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "AI_Door",
+            "materials":[
+				"Gray"
+			]
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "oAI_Door.R",
+      "parent": "oWall",
+      "transform": {
+        "position": [ -4.7, 39.549, 0.0 ],
+        "rotation": [ 0.0, 0.0, 180.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "AI_Door",
+            "materials":[
+				"Gray"
+			]
+          }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "oBlock_Generator",
+      "parent": "Opponent_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+		{
+          "type": "BlockGenerator",
+		  "properties": {
+			  "stage": 1,
+			  "BallName": "oBall",
+			  "isLocal": false,
+			  "gameManager": "Game_Manager"
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "oBous",
+      "parent": "Opponent_Root",
+      "transform": {
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+		{
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "Bous",
+            "materials":[
+				"Gray"
+			]
+          }
+        },
+		{
+          "type": "BoxCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "size": [ 1.0, 1.0, 1.0 ],
+			  "isTrigger": true,
+			  "isDebug": false
+		  }
+        },
+		{
+          "type": "RigidBody",
+		  "properties": {
+			  "mass": 1.0,
+			  "useGravity": false,
+			  "isKinematic": true
+		  }
+        },
+		{
+          "type": "BousController",
+		  "properties": {
+			  "ball": "oBall",
+			  "gameManagerObj": "Game_Manager",
+			  "WallColLName": "oWallCol.L",
+			  "WallColRName": "oWallCol.R"
+		  }
+        }
+      ]
+    },
+	{
+	  "isValid": true,
+      "name": "oBall",
+      "parent": "Opponent_Root",
+      "transform": {
+        "position": [ 0.0, 1.7, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ]
+      },
+      "components": [
+		{
+          "type": "MeshRenderer3D",
+          "properties": {
+            "mesh": "Ball",
+            "materials":[
+				"Magenta"
+			]
+          }
+        },
+		{
+          "type": "SphereCollider",
+		  "properties": {
+			  "center": [ 0.0, 0.0, 0.0 ],
+			  "radius": 0.9,
+			  "isTrigger": true,
+			  "isDebug": false
+		  }
+        },
+		{
+          "type": "RigidBody",
+		  "properties": {
+			  "useGravity": false,
+			  "isKinematic": true
+		  }
+        },
+		{
+          "type": "BallController",
+		  "properties": {
+			  "BousName": "oBous",
+			  "gameManagerObj": "Game_Manager",
+			  "WallColLName": "oWallCol.L",
+			  "WallColRName": "oWallCol.R",
+			  "WallColTName": "oWallCol.T"
+		  }
+        }
+      ]
+    }
+  ]
+}
