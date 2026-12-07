@@ -182,7 +182,9 @@ DWORD WINAPI SessionThread(LPVOID arg)
 
 					if (room->GetSession(0) == nullptr && room->GetSession(1) == nullptr) {
 						printf("[방 %d] 방이 비어 삭제됨\n", room->GetId());
+						EnterCriticalSection(roomManager.GetRoomIdCounterCS());
 						roomManager.DeleteRoom(room);
+						LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
 					}
 				}
 			}
@@ -245,7 +247,9 @@ DWORD WINAPI SessionThread(LPVOID arg)
 
 				if (room->GetSession(0) == nullptr && room->GetSession(1) == nullptr) {
 					printf("[방 %d] 방이 비어 삭제됨\n", room->GetId());
+					EnterCriticalSection(roomManager.GetRoomIdCounterCS());
 					roomManager.DeleteRoom(room);
+					LeaveCriticalSection(roomManager.GetRoomIdCounterCS());
 				}
 			}
 		}
